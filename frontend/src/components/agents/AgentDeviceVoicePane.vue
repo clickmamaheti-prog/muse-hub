@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { localizeBackendText, t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import {
@@ -115,7 +115,7 @@ async function clearCookies() {
   try {
     const result = await nativeExtrasApi.clearBrowserCookies(agentId)
     if (props.agentId !== agentId) return
-    toast(result.detail || i18nText("agents.0079"), 'success')
+    toast(localizeBackendText(result.detail || '') || i18nText("agents.0079"), 'success')
     confirmClear.value = false
   } catch (err) {
     if (props.agentId !== agentId) return
@@ -136,7 +136,7 @@ async function refreshEnvironment() {
   try {
     const result = await nativeExtrasApi.refreshBrowserEnvironment(agentId, id)
     if (props.agentId !== agentId) return
-    toast(result.detail || i18nText("agents.0082", { 0: id }), 'success')
+    toast(localizeBackendText(result.detail || '') || i18nText("agents.0082", { 0: id }), 'success')
   } catch (err) {
     if (props.agentId !== agentId) return
     toast(errText(err, i18nText("agents.0083")), 'error')
@@ -241,7 +241,7 @@ watch(
           </button>
         </div>
         <div v-if="voiceErrors.length" class="mt-2 space-y-1">
-          <p v-for="error in voiceErrors" :key="error.label" class="text-[10px] text-[#DC2626] dark:text-[#F87171]">{{ error.label }}：{{ error.message }}</p>
+          <p v-for="error in voiceErrors" :key="error.label" class="text-[10px] text-[#DC2626] dark:text-[#F87171]">{{ error.label }}{{ $fw('：') }}{{ error.message }}</p>
         </div>
       </section>
 

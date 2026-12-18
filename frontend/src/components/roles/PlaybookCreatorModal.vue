@@ -104,14 +104,14 @@ async function submit() {
           <div class="flex flex-wrap items-center gap-2">
             <select v-model="step.role" :aria-label="$t('common.4708')" class="h-11 sm:h-10 px-2 rounded-xl border border-[#E4E4E8] bg-white text-[16px] sm:text-xs text-[#111113] outline-none focus:border-[#C7C7D1]">
               <option value="">{{ $t('roles.0136') }}</option>
-              <option v-for="role in roleChoices" :key="role.value" :value="role.value">{{ role.label }}（{{ role.value }}）</option>
+              <option v-for="role in roleChoices" :key="role.value" :value="role.value">{{ role.label }}{{ $fw('（') }}{{ role.value }}{{ $fw('）') }}</option>
             </select>
             <label class="inline-flex items-center gap-1.5 text-[11px] text-[#52525B] cursor-pointer select-none">
               <input v-model="step.human" type="checkbox" class="accent-[#18181B]" />{{ $t('roles.0144') }}</label>
           </div>
         </div>
         <button v-if="steps.length < MAX_STEPS" type="button" class="w-full h-11 sm:h-10 rounded-xl border border-dashed border-[#C7C7D1] text-[#52525B] hover:border-[#111113] hover:text-[#111113] inline-flex items-center justify-center gap-1" @click="steps.push(blankStep())">
-          <Plus class="w-3.5 h-3.5" />{{ $t('roles.0145') }}{{ steps.length }}/{{ MAX_STEPS }}）
+          <Plus class="w-3.5 h-3.5" />{{ $t('roles.0145') }}{{ steps.length }}/{{ MAX_STEPS }}{{ $fw('）') }}
         </button>
         <p v-if="error" class="text-[11px] text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
       </div>

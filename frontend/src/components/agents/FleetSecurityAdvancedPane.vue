@@ -245,7 +245,7 @@ watch(() => props.agentId, () => {
         <li v-for="credential in credentials" :key="credential.name" class="flex items-center justify-between gap-2 py-2">
           <div class="min-w-0">
             <p class="truncate text-[12px] text-[#111113] dark:text-[#E5E6EB]">{{ credential.name }}</p>
-            <p class="truncate text-[11px] text-[#8A8A93]">{{ credential.domains.join('、') || $t('agents.0661') }} · {{ credential.source || $t('agents.0662') }}</p>
+            <p class="truncate text-[11px] text-[#8A8A93]">{{ credential.domains.join($fw('、')) || $t('agents.0661') }} · {{ credential.source || $t('agents.0662') }}</p>
           </div>
           <div v-if="pendingDelete === credential.name" class="flex shrink-0 items-center gap-1">
             <button type="button" class="rounded-md bg-[#DC2626] px-2 py-1 text-[11px] text-white disabled:opacity-50" :disabled="acting === `credential:${credential.name}`" @click="removeCredential(credential.name)">{{ $t('agents.0663') }}</button>

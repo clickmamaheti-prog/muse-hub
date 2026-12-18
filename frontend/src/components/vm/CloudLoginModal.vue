@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { localizeBackendText, t as i18nText } from '@/i18n'
 
 import { ref, watch } from 'vue'
 import { useVisibilityPoll } from '@/composables/useVisibilityPoll'
@@ -73,7 +73,7 @@ async function pollStatus() {
     session.value = st
     if (st.status === 'captured' && props.mode !== 'browse') {
       clearPoll()
-      emit('captured', st.message || i18nText("vm.0027", { 0: props.agent.handle }))
+      emit('captured', localizeBackendText(st.message || '') || i18nText("vm.0027", { 0: props.agent.handle }))
       window.setTimeout(() => emit('close'), 900)
     } else if (st.status === 'failed' || st.status === 'closed') {
       clearPoll()
@@ -131,10 +131,10 @@ watch(
           </div>
           <div class="min-w-0">
             <h2 class="text-[14px] font-semibold text-[#111113] truncate">
-              {{ mode === 'browse' ? $t('vm.0030') : $t('vm.0031') }} · @{{ agent.handle }}（{{ agent.display_name }}）
+              {{ mode === 'browse' ? $t('vm.0030') : $t('vm.0031') }} · @{{ agent.handle }}{{ $fw('（') }}{{ agent.display_name }}{{ $fw('）') }}
             </h2>
             <p class="text-[11px] text-[#8A8A93] truncate">
-              {{ session?.message || $t('vm.0032') }}
+              {{ $bt(session?.message || '') || $t('vm.0032') }}
             </p>
           </div>
         </div>
@@ -219,7 +219,7 @@ watch(
           </div>
         </div>
         <div v-else-if="!loading && (session?.status === 'closed' || session?.status === 'failed')" class="max-w-md bg-white rounded-xl p-5 text-center space-y-3">
-          <p class="text-sm font-medium text-[#111113]">{{ session?.message || $t('vm.0044') }}</p>
+          <p class="text-sm font-medium text-[#111113]">{{ $bt(session?.message || '') || $t('vm.0044') }}</p>
           <div class="flex justify-center gap-2">
             <button class="px-3.5 py-1.5 rounded-md bg-[#18181B] text-white text-xs font-medium" @click="startBrowser(false)">{{ $t('vm.0045') }}</button>
             <button class="px-3.5 py-1.5 rounded-md border border-[#FECACA] text-[#B42318] text-xs font-medium" @click="startBrowser(true)">{{ $t('vm.0046') }}</button>

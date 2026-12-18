@@ -71,7 +71,7 @@ function candidateRisks(candidate: DispatchCandidateOut): string[] {
         <p class="text-xs font-semibold text-[#111113] flex items-center gap-1">
           <BadgeCheck class="w-3.5 h-3.5 text-[#111113]" />{{ $t('tasks.0198') }}{{ recommended.handle }}
         </p>
-        <p class="mt-0.5 text-[10px] text-[#8A8A93] truncate">{{ recommended.reasons.join(' · ') }}</p>
+        <p class="mt-0.5 text-[10px] text-[#8A8A93] truncate">{{ recommended.reasons.map($bt).join(' · ') }}</p>
         <div v-if="recommendedRisks.length" class="mt-1 flex flex-wrap gap-1">
           <span v-for="risk in recommendedRisks" :key="risk" class="px-1.5 py-0.5 rounded bg-white border border-[#EAEAEF] text-[10px] text-[#52525B]">{{ risk }}</span>
         </div>
@@ -104,7 +104,7 @@ function candidateRisks(candidate: DispatchCandidateOut): string[] {
           <span v-if="candidate.queued_runs">{{ $t('tasks.0200') }}{{ candidate.queued_runs }}</span>
           <span v-if="candidate.quota_stale" class="text-[#52525B]">{{ $t('tasks.0201') }}</span>
         </div>
-        <p v-if="candidateRisks(candidate).length" class="mt-1 text-[10px] text-[#52525B] truncate">{{ candidateRisks(candidate).join('；') }}</p>
+        <p v-if="candidateRisks(candidate).length" class="mt-1 text-[10px] text-[#52525B] truncate">{{ candidateRisks(candidate).map($bt).join($fw('；')) }}</p>
       </button>
     </div>
   </div>

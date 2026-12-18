@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { ref } from 'vue'
 import { UserX } from 'lucide-vue-next'
@@ -21,7 +22,7 @@ function confirm(owner: EmailOwner) {
 function formatDate(value?: string | null): string {
   if (!value) return i18nText("agents.0350")
   const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? i18nText("agents.0350") : parsed.toLocaleDateString('zh-CN')
+  return Number.isNaN(parsed.getTime()) ? i18nText("agents.0350") : parsed.toLocaleDateString(dateLocale())
 }
 </script>
 

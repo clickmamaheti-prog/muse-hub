@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed, ref } from 'vue'
 import type { TaskEventOut } from '@/types/tasks'
@@ -33,7 +34,7 @@ function toggleEvent(id: number): void {
 function formatTime(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleString(dateLocale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 </script>
 

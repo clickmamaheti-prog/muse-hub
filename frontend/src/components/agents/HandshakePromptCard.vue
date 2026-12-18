@@ -1,18 +1,19 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { localizeBackendText, t as i18nText } from '@/i18n'
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Copy, Check, CheckCircle2 } from 'lucide-vue-next'
 import type { AgentCreated } from '@/types/muse'
 
 const props = defineProps<{ created: AgentCreated; handshakeDone: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 const copied = ref(false)
+const promptText = computed(() => localizeBackendText(props.created.bootstrap_prompt))
 const copyErr = ref('')
 
 async function copyPrompt() {
   copyErr.value = ''
   try {
-    await navigator.clipboard.writeText(props.created.bootstrap_prompt)
+    await navigator.clipboard.writeText(promptText.value)
     copied.value = true
     window.setTimeout(() => (copied.value = false), 2000)
   } catch {
@@ -31,7 +32,7 @@ async function copyPrompt() {
           {{ copied ? $t('agents.0696') : $t('agents.0697') }}
         </button>
       </div>
-      <pre class="max-h-56 overflow-y-auto feishu-scroll text-[11px] font-mono text-[#111113] whitespace-pre-wrap select-text leading-relaxed">{{ created.bootstrap_prompt }}</pre>
+      <pre class="max-h-56 overflow-y-auto feishu-scroll text-[11px] font-mono text-[#111113] whitespace-pre-wrap select-text leading-relaxed">{{ promptText }}</pre>
       <p v-if="copyErr" class="text-[11px] text-[#B45309]">{{ copyErr }}</p>
     </div>
 

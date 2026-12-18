@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed, onMounted, ref } from 'vue'
 import { Check, ChevronDown, ChevronRight, RefreshCw, X } from 'lucide-vue-next'
@@ -64,7 +65,7 @@ function statusClass(status: string): string {
 }
 
 function timeLabel(value: string | null): string {
-  return value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : ''
+  return value ? new Date(value).toLocaleString(dateLocale(), { hour12: false }) : ''
 }
 
 function askReview(item: SoulProposalOut, action: 'approve' | 'reject') {
@@ -143,7 +144,7 @@ onMounted(load)
       <template v-if="item.status === 'pending'">
         <input v-model="notes[item.id]" maxlength="1000" :placeholder="$t('tasks.0404')" class="w-full min-h-[40px] px-3 rounded-lg border border-[#EAEAEF] bg-white text-[16px] sm:text-xs text-[#111113] placeholder-[#8A8A93] outline-none focus:border-[#18181B]" />
         <div v-if="confirmAction?.id === item.id" class="rounded-lg border border-[#EAEAEF] bg-[#F7F7F8] p-2.5 space-y-1.5 text-[11px]">
-          <p class="text-[#111113] font-medium">{{ $t('agents.0777') }}{{ confirmAction.action === 'approve' ? $t('tasks.0328') : $t('agents.0403') }}「{{ item.title }}」？</p>
+          <p class="text-[#111113] font-medium">{{ $t('agents.0777') }}{{ confirmAction.action === 'approve' ? $t('tasks.0328') : $t('agents.0403') }}{{ $fw('「') }}{{ item.title }}{{ $fw('」？') }}</p>
           <p class="text-[#8A8A93]">{{ confirmAction.action === 'approve' ? $t('tasks.0329') : $t('tasks.0330') }}</p>
           <div class="flex items-center gap-1.5">
             <button class="min-h-[40px] px-3 rounded-lg bg-[#18181B] text-white text-xs font-medium pressable disabled:opacity-50" :disabled="submittingId !== null" @click="review(item, confirmAction.action)">{{ submittingId === item.id ? $t('tasks.0331') : $t('agents.0777') }}</button>
@@ -155,7 +156,7 @@ onMounted(load)
           <button class="min-h-[40px] inline-flex items-center justify-center gap-1 px-3 rounded-lg border border-[#EAEAEF] text-[#52525B] hover:text-[#B42318] hover:border-[#FECDCA] disabled:opacity-50 text-xs font-medium pressable" :disabled="submittingId !== null" @click="askReview(item, 'reject')"><X class="w-3.5 h-3.5" />{{ $t('agents.0403') }}</button>
         </div>
       </template>
-      <p v-else class="text-[11px] text-[#8A8A93]">{{ $t('tasks.0332') }}{{ item.reviewed_by || $t('tasks.0333') }}{{ $t('tasks.0334') }}{{ timeLabel(item.reviewed_at) }} {{ item.status === 'approved' ? $t('tasks.0335') : $t('agents.0403') }}<template v-if="item.review_note">：{{ item.review_note }}</template></p>
+      <p v-else class="text-[11px] text-[#8A8A93]">{{ $t('tasks.0332') }}{{ item.reviewed_by || $t('tasks.0333') }}{{ $t('tasks.0334') }}{{ timeLabel(item.reviewed_at) }} {{ item.status === 'approved' ? $t('tasks.0335') : $t('agents.0403') }}<template v-if="item.review_note">{{ $fw('：') }}{{ item.review_note }}</template></p>
     </div>
   </section>
 </template>

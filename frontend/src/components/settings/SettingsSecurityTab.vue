@@ -97,7 +97,7 @@ onMounted(loadThreshold)
       <p class="text-[11px] leading-5 text-[#52525B]">{{ $t('settings.0027') }}</p>
       <div class="flex items-center gap-2">
         <input v-model.number="threshold" type="number" min="0" max="50" step="1" :disabled="loadingThreshold || savingThreshold" class="w-24 px-3 py-2 rounded-xl border border-[#EAEAEF] bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B] disabled:opacity-50" />
-        <span class="text-[#52525B]">%（0~50）</span>
+        <span class="text-[#52525B]">%{{ $fw('（') }}0~50{{ $fw('）') }}</span>
         <button type="submit" :disabled="loadingThreshold || savingThreshold" class="ml-auto min-h-[40px] px-3.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] disabled:opacity-50 text-white font-medium">{{ savingThreshold ? $t('agents.0381') : $t('settings.0028') }}</button>
       </div>
     </form>

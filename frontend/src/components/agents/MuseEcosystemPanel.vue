@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { fw, dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import { CircleUserRound, ListChecks, Loader2, Megaphone, MessageSquareText, RefreshCw, Wallet } from 'lucide-vue-next'
@@ -18,7 +19,7 @@ const texts = (value: unknown): string[] =>
 const text = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
 const formatTime = (value: unknown): string =>
-  typeof value === 'number' && value > 0 ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—'
+  typeof value === 'number' && value > 0 ? new Date(value).toLocaleString(dateLocale(), { hour12: false }) : '—'
 
 const identity = computed(() => rec(data.value?.identity))
 const wallet = computed(() => rec(data.value?.wallet))
@@ -38,7 +39,7 @@ const onboardingIdentity = computed(() => rec(data.value?.onboarding_identity))
 const assistantNames = computed(() => texts(onboardingIdentity.value.assistant_names).slice(0, 8))
 const vibes = computed(() => texts(onboardingIdentity.value.vibes).join(' / ') || '—')
 const feedPrompt = computed(() => rec(rec(data.value?.feed_prompt).prompt))
-const sectionErrors = computed(() => Object.entries(rec(data.value?.errors)).map(([key, value]) => `${key}：${text(value)}`))
+const sectionErrors = computed(() => Object.entries(rec(data.value?.errors)).map(([key, value]) => `${key}${fw('：')}${text(value)}`))
 
 async function load(): Promise<void> {
   loading.value = true
@@ -68,7 +69,7 @@ watch(() => props.agentId, () => { void load() }, { immediate: true })
 
     <p v-if="loading" class="flex items-center gap-1.5 text-[11px] text-[#8A8A93]"><Loader2 :size="12" class="animate-spin" />{{ $t('agents.0726') }}</p>
     <p v-else-if="error" class="rounded-lg bg-[#FEF2F2] px-3 py-2 text-[11px] text-[#DC2626] dark:bg-[#2A1A1A] dark:text-[#F87171]">{{ error }}</p>
-    <p v-else-if="sectionErrors.length" class="rounded-lg bg-[#FFFBEB] px-3 py-2 text-[11px] text-[#92400E] dark:bg-[#2A2113] dark:text-[#FCD34D]">{{ sectionErrors.join('；') }}</p>
+    <p v-else-if="sectionErrors.length" class="rounded-lg bg-[#FFFBEB] px-3 py-2 text-[11px] text-[#92400E] dark:bg-[#2A2113] dark:text-[#FCD34D]">{{ sectionErrors.join($fw('；')) }}</p>
 
     <template v-if="data && !loading">
       <div data-testid="ecosystem-identity" class="rounded-xl border border-[#EAEAEF] bg-white p-4 dark:border-[#2A2A31] dark:bg-[#17181C]">
@@ -100,7 +101,7 @@ watch(() => props.agentId, () => { void load() }, { immediate: true })
           </li>
         </ul>
         <p v-else class="mt-2 text-[11px] text-[#8A8A93]">{{ $t('agents.0745') }}</p>
-        <p class="mt-2 text-[10px] text-[#8A8A93]">{{ $t('agents.0746') }}{{ assistantNames.join('、') || '—' }}{{ $t('agents.0747') }}{{ vibes }} · {{ text(onboardingIdentity.avatar_count) || '0' }}{{ $t('agents.0748') }}</p>
+        <p class="mt-2 text-[10px] text-[#8A8A93]">{{ $t('agents.0746') }}{{ assistantNames.join($fw('、')) || '—' }}{{ $t('agents.0747') }}{{ vibes }} · {{ text(onboardingIdentity.avatar_count) || '0' }}{{ $t('agents.0748') }}</p>
       </div>
 
       <div data-testid="ecosystem-feed" class="rounded-xl border border-[#EAEAEF] bg-white p-4 dark:border-[#2A2A31] dark:bg-[#17181C]">

@@ -3,7 +3,8 @@
   Reads and writes only through museExtensionsApi; never touches token/cookie fields.
 -->
 
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { ref, watch, type Ref } from 'vue'
 import { Brain, Loader2, Megaphone, MonitorSmartphone, Plug, RefreshCw, Search } from 'lucide-vue-next'
@@ -19,7 +20,7 @@ const emit = defineEmits<{ (e: 'toast', payload: { text: string; tone: Tone }): 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
 const failText = (reason: unknown, fallback: string): string => (reason instanceof Error && reason.message ? reason.message : fallback)
 const toast = (message: string, tone: Tone = 'info'): void => { emit('toast', { text: message, tone }) }
-const formatTime = (v: unknown): string => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? new Date(v).toLocaleString('zh-CN', { hour12: false }) : '—')
+const formatTime = (v: unknown): string => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? new Date(v).toLocaleString(dateLocale(), { hour12: false }) : '—')
 
 const nodes = ref<Row[]>([]); const nodesLoading = ref(false); const nodesError = ref(''); const nodesSeq = ref(0)
 const nodeBusy = ref(''); const editingNodeId = ref(''); const editName = ref('')

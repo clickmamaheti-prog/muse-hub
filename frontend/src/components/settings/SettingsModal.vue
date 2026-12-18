@@ -133,7 +133,7 @@ watch(() => props.open, (v) => { if (v) { tab.value = 'network'; loadSettings() 
                 <code class="min-w-0 flex-1 truncate font-mono text-[11px] text-[#111113]">{{ apiBaseUrl }}</code>
                 <button class="min-h-[32px] shrink-0 rounded border border-[#EAEAEF] bg-[#F4F4F5] px-2 text-[11px] text-[#111113] hover:border-[#18181B] inline-flex items-center gap-1" @click="copyText(apiBaseUrl)"><Copy class="w-3 h-3" />{{ $t('agents.0153') }}</button>
               </div>
-              <p class="text-[11px] text-[#52525B]">{{ $t('common.10429') }}<code class="px-1 bg-white rounded border">/v1</code>{{ $t('common.10430') }}<code class="px-1 bg-white rounded border">muse-pool</code>{{ $t('common.10431') }}<code class="px-1 bg-white rounded border">muse:handle</code>。</p>
+              <p class="text-[11px] text-[#52525B]">{{ $t('common.10429') }}<code class="px-1 bg-white rounded border">/v1</code>{{ $t('common.10430') }}<code class="px-1 bg-white rounded border">muse-pool</code>{{ $t('common.10431') }}<code class="px-1 bg-white rounded border">muse:handle</code>{{ $fw('。') }}</p>
               <div v-if="newOpenaiKey" class="p-2.5 rounded-lg bg-[#FAFAFB] border border-[#EAEAEF] space-y-1">
                 <div class="text-[11px] text-[#111113] font-medium">{{ $t('common.10432') }}</div>
                 <div class="flex items-center gap-2"><code class="flex-1 truncate font-mono text-[11px] bg-white px-2 py-1 rounded border">{{ newOpenaiKey }}</code><button class="min-h-[36px] px-2 rounded bg-[#18181B] text-white inline-flex items-center gap-1 text-[11px]" @click="copyText(newOpenaiKey)"><Copy class="w-3 h-3" />{{ $t('agents.0153') }}</button></div>

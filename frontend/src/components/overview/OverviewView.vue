@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed, onMounted, ref } from 'vue'
 import { Activity, Bot, Clock, Gauge, Image, ListChecks, Mail, MessageSquare, Monitor, Plus, Radar, RefreshCw, Search, ShieldCheck } from 'lucide-vue-next'
@@ -140,7 +141,7 @@ function timeAgo(iso: string): string {
 }
 function nextRun(iso: string | null): string {
   if (!iso) return i18nText("tasks.0046")
-  return new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+  return new Date(iso).toLocaleString(dateLocale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 onMounted(load)
 </script>
@@ -198,7 +199,7 @@ onMounted(load)
                   <div class="relative w-9 h-9 rounded-xl bg-[#ECEEF2] text-[#27272A] text-xs font-semibold flex items-center justify-center shrink-0 ring-1 ring-black/[0.05]">{{ a.handle.slice(0, 2).toUpperCase() }}<span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white" :class="statusTone(a)" /></div>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2"><span class="text-[13px] font-medium text-[#111113] truncate">{{ a.display_name }}</span><span class="text-[11px] text-[#8A8A93] shrink-0">{{ statusLabel(a) }}</span></div>
-                    <div class="text-[11px] text-[#8A8A93] truncate mt-0.5">{{ a.current_step || (a.status === 'idle' ? $t('agents.0057') : $t('tasks.0055')) }}</div>
+                    <div class="text-[11px] text-[#8A8A93] truncate mt-0.5">{{ $bt(a.current_step || '') || (a.status === 'idle' ? $t('agents.0057') : $t('tasks.0055')) }}</div>
                     <div class="mt-1.5 flex items-center gap-2"><div class="h-1 rounded-full bg-[#ECECEF] flex-1 overflow-hidden"><div class="h-full rounded-full transition-all" :class="(remaining(a) ?? 100) < 20 ? 'bg-[#EF4444]' : 'bg-[#18181B]'" :style="{ width: (remaining(a) ?? 0) + '%' }" /></div><span class="text-[10px] font-mono tabular-nums text-[#6E6E77] shrink-0">{{ remaining(a) == null ? '—' : remaining(a) + '%' }}</span></div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">

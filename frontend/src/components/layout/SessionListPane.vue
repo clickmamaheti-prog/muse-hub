@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { localizeBackendText, t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import { Search, Plus, Users, KeyRound, Settings2, Bot, Command } from 'lucide-vue-next'
@@ -132,7 +132,10 @@ function statusLabel(a: AgentOut): string {
 function agentPreview(a: AgentOut): string {
   if (a.status === 'auth_expired') return i18nText("layout.0047")
   if (a.status === 'pending_handshake') return i18nText("layout.0048")
-  if (a.current_step) return a.progress > 0 && a.status === 'working' ? `[${a.progress}%] ${a.current_step}` : a.current_step
+  if (a.current_step) {
+    const step = localizeBackendText(a.current_step)
+    return a.progress > 0 && a.status === 'working' ? `[${a.progress}%] ${step}` : step
+  }
   const dm = dmChannelByAgent.value.get(a.id)
   if (dm && props.lastPreviewByChannel[dm.id]) return props.lastPreviewByChannel[dm.id]
   return a.status === 'idle' ? i18nText("agents.0057") : agentStatusMeta(a.status).label

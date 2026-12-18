@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import { CheckCircle2, Copy, Gift, RefreshCw, Users, X } from 'lucide-vue-next'
@@ -106,7 +107,7 @@ async function refreshOne(row: AgentMuseInviteRowOut, generate = false) {
 }
 
 function updatedLabel(): string {
-  return updatedAt.value ? updatedAt.value.toLocaleTimeString('zh-CN', { hour12: false }) : '—'
+  return updatedAt.value ? updatedAt.value.toLocaleTimeString(dateLocale(), { hour12: false }) : '—'
 }
 
 watch(

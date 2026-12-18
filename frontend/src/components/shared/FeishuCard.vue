@@ -103,7 +103,7 @@ function statusText(status: InteractionOut['status']): string {
       <div class="rounded-xl bg-[#F7F7F8] px-3 py-2 flex items-start gap-2">
         <Terminal class="w-3.5 h-3.5 text-[#6E6E77] shrink-0 mt-0.5" />
         <p class="text-[#3F3F46] whitespace-pre-wrap leading-relaxed break-words flex-1">
-          {{ task.current_step || task.instruction }}
+          {{ $bt(task.current_step || '') || task.instruction }}
         </p>
       </div>
 
@@ -245,7 +245,7 @@ function statusText(status: InteractionOut['status']): string {
         <CheckCircle2 v-else class="w-3.5 h-3.5 shrink-0" />
         <span class="font-medium">
           {{ interaction.resolved_by || $t('common.0027') }} · {{ statusText(interaction.status) }}
-          <template v-if="interaction.decision_choice">（{{ interaction.decision_choice }}）</template>
+          <template v-if="interaction.decision_choice">{{ $fw('（') }}{{ interaction.decision_choice }}{{ $fw('）') }}</template>
           <template v-if="interaction.decision_note"> · {{ interaction.decision_note }}</template>
         </span>
       </div>

@@ -166,7 +166,7 @@ async function toggleMember(agent: AgentOut) {
         </div>
         <div v-if="agents.length > 0" class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <label class="text-[#52525B] font-medium">{{ $t('chat.0054') }}{{ initialMemberIds.length }}）</label>
+            <label class="text-[#52525B] font-medium">{{ $t('chat.0054') }}{{ initialMemberIds.length }}{{ $fw('）') }}</label>
             <div class="flex gap-1.5 shrink-0">
               <button type="button" class="min-h-10 px-2 rounded-lg border border-[#EAEAEF] bg-[#F4F4F5] text-[11px] text-[#111113]" @click="selectAllMembers">{{ $t('chat.0055') }}</button>
               <button type="button" class="min-h-10 px-2 rounded-lg border border-[#EAEAEF] bg-[#F4F4F5] text-[11px] text-[#111113]" @click="clearMembers">{{ $t('chat.0056') }}</button>

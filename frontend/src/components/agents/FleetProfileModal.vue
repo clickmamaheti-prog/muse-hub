@@ -147,7 +147,7 @@ watch(
 
       <div class="px-4 py-3 border-t border-[#F1F1F3] bg-[#F7F7F8] space-y-2.5 text-xs shrink-0">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-[#52525B] shrink-0 tabular-nums">{{ $t('agents.0605') }}{{ selectedIds.length }}/{{ directAgents.length }}）：</span>
+          <span class="text-[#52525B] shrink-0 tabular-nums">{{ $t('agents.0605') }}{{ selectedIds.length }}/{{ directAgents.length }}{{ $fw('）：') }}</span>
           <span v-if="!directAgents.length" class="text-[#8A8A93]">{{ $t('agents.0606') }}</span>
           <button
             v-for="a in directAgents"

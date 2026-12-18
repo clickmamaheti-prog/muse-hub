@@ -20,7 +20,7 @@ const missingLabels = computed(() => coverage.value.missing.map((tag) => roleMet
     <header class="px-4 pt-4 flex items-start gap-3">
       <span class="w-10 h-10 rounded-xl bg-[#F4F4F5] text-[#52525B] flex items-center justify-center shrink-0"><component :is="icon" class="w-5 h-5" /></span>
       <div class="min-w-0 flex-1">
-        <h3 class="text-[15px] font-semibold text-[#111113] truncate">{{ book.name }}</h3>
+        <h3 class="text-[15px] font-semibold text-[#111113] truncate">{{ $bt(book.name) }}</h3>
         <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#8A8A93]">
           <span>{{ book.builtin ? $t('roles.0128') : $t('roles.0129') }}</span>
           <span>· {{ book.steps.length }}{{ $t('tasks.0066') }}</span>
@@ -35,7 +35,7 @@ const missingLabels = computed(() => coverage.value.missing.map((tag) => roleMet
     </header>
 
     <div class="px-4 pt-2.5 pb-4 space-y-3 text-xs flex-1">
-      <p class="text-[#52525B] leading-relaxed">{{ book.description || $t('roles.0134') }}</p>
+      <p class="text-[#52525B] leading-relaxed">{{ $bt(book.description) || $t('roles.0134') }}</p>
       <ol class="space-y-2">
         <li v-for="(step, index) in book.steps" :key="index" class="relative flex gap-2.5">
           <span v-if="index < book.steps.length - 1" class="absolute left-[11px] top-6 bottom-[-10px] w-px bg-[#EAEAEF]" />
@@ -44,7 +44,7 @@ const missingLabels = computed(() => coverage.value.missing.map((tag) => roleMet
           </span>
           <div class="min-w-0 flex-1 pt-0.5">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[12px] font-medium text-[#111113] truncate">{{ step.title }}</span>
+              <span class="text-[12px] font-medium text-[#111113] truncate">{{ $bt(step.title) }}</span>
               <span v-if="step.review_mode === 'human'" class="inline-flex items-center gap-0.5 px-1.5 py-px rounded-md bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300 text-[10px] shrink-0"><UserCheck class="w-3 h-3" />{{ $t('roles.0135') }}</span>
             </div>
             <p class="text-[10px] text-[#8A8A93] truncate">{{ step.required_tags.length ? step.required_tags.map((t) => roleMeta(t).label).join(' / ') : $t('roles.0136') }}</p>

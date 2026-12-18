@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { locale, t as i18nText } from '@/i18n'
 
 import { computed, reactive, ref, toRefs, watch } from 'vue'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -230,7 +230,7 @@ async function submit() {
               <Globe class="w-3.5 h-3.5" />{{ $t('agents.0028') }}</button>
           </div>
           <div class="space-y-1">
-            <label class="text-[#52525B] font-medium">hatch_sess Cookie（{{ editingAgent ? $t('agents.0029') : $t('agents.0030') }}{{ $t('agents.0031') }}</label>
+            <label class="text-[#52525B] font-medium">hatch_sess Cookie{{ locale === 'zh-CN' ? '\uff08' : ' (' }}{{ editingAgent ? $t('agents.0029') : $t('agents.0030') }}{{ $t('agents.0031') }}</label>
             <input v-model="museCookie" type="password" :placeholder="editingAgent ? $t('agents.0032') : $t('agents.0033')" class="min-h-10 w-full px-3 py-2 rounded-md border border-[#EAEAEF] focus:outline-none focus:border-[#2563EB]" @paste="onCookiePaste" />
             <p class="text-[11px] text-[#8A8A93]">{{ $t('agents.0034') }}</p>
           </div>

@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { locale, t as i18nText } from '@/i18n'
 
 import { computed, onMounted, ref } from 'vue'
 import { Bell, Send, Save } from 'lucide-vue-next'
@@ -96,7 +96,7 @@ onMounted(load)
     <div class="space-y-1">
       <label class="text-[#52525B] font-medium" for="webhook-url">{{ $t('settings.0047') }}</label>
       <input id="webhook-url" v-model="webhookInput" type="url" :placeholder="$t('settings.0062')" class="w-full px-3 py-2 rounded-xl border bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" :class="showWebhookError ? 'border-[#DC2626]' : 'border-[#EAEAEF]'" @input="webhookTouched = true" />
-      <p v-if="showWebhookError" class="text-[11px] text-[#DC2626]">Webhook URL：{{ webhookError }}</p>
+      <p v-if="showWebhookError" class="text-[11px] text-[#DC2626]">Webhook URL{{ locale === 'zh-CN' ? '\uff1a' : ': ' }}{{ webhookError }}</p>
     </div>
     <div class="flex items-center gap-2">
       <span class="text-[#52525B] shrink-0">{{ $t('settings.0048') }}</span>

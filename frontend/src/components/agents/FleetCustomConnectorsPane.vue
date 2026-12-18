@@ -153,7 +153,7 @@ watch(
         <div class="flex min-w-0 items-start gap-2">
           <Cable class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
           <div class="min-w-0">
-            <p class="truncate text-[12px] text-[#111113] dark:text-[#E5E6EB]">{{ row.name || row.id }}<span v-if="row.status" class="ml-1 text-[11px] text-[#8A8A93]">（{{ row.status }}）</span></p>
+            <p class="truncate text-[12px] text-[#111113] dark:text-[#E5E6EB]">{{ row.name || row.id }}<span v-if="row.status" class="ml-1 text-[11px] text-[#8A8A93]">{{ $fw('（') }}{{ row.status }}{{ $fw('）') }}</span></p>
             <p class="truncate text-[11px] text-[#8A8A93]">{{ row.endpoint || $t('agents.0489') }}</p>
             <p v-if="row.description" class="truncate text-[11px] text-[#8A8A93]">{{ row.description }}</p>
           </div>

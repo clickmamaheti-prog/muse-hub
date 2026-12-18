@@ -1,4 +1,4 @@
-import { t as i18nText } from '@/i18n'
+import { dateLocale, locale, t as i18nText } from '@/i18n'
 import type { AgentMuseQuotaOut } from '@/types/muse'
 
 export interface QuotaLevel {
@@ -26,9 +26,12 @@ export function quotaLevel(percent: number | null): QuotaLevel {
 
 export function formatTokenAmount(value: number | null | undefined): string {
   if (typeof value !== 'number') return '—'
+  if (locale.value === 'id-ID' && value >= 1000) {
+    return new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 2 }).format(value)
+  }
   if (value >= 100_000_000) return i18nText("common.10464", { "0": Number((value / 100_000_000).toFixed(2)) })
   if (value >= 10_000) return i18nText("common.10465", { "0": Number((value / 10_000).toFixed(1)) })
-  return value.toLocaleString('zh-CN')
+  return value.toLocaleString(dateLocale())
 }
 
 export function formatResetDate(timestamp: number | null | undefined): string {

@@ -87,7 +87,7 @@
             <p class="truncate font-mono text-[11px] text-[#111113] dark:text-[#E5E6EB]">
               {{ rule.host }}<span v-if="rule.port">:{{ rule.port }}</span>
             </p>
-            <p v-if="rule.note" class="truncate text-[10px] text-[#8A8A93] dark:text-[#8A8A93]">{{ rule.note }}</p>
+            <p v-if="rule.note" class="truncate text-[10px] text-[#8A8A93] dark:text-[#8A8A93]">{{ $bt(rule.note) }}</p>
           </div>
           <button
             type="button"

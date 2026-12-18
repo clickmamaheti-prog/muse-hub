@@ -51,13 +51,13 @@
               <div class="min-w-0">
                 <p class="mb-1 font-medium text-[#52525B]">{{ $t('tasks.0114') }}</p>
                 <p class="break-words text-[#8A8A93]">{{ $t('tasks.0115') }}{{ original.subject || $t('tasks.0116') }}</p>
-                <p class="break-words text-[#8A8A93]">{{ $t('tasks.0117') }}{{ original.recipients.join('、') || $t('tasks.0118') }}</p>
+                <p class="break-words text-[#8A8A93]">{{ $t('tasks.0117') }}{{ original.recipients.join($fw('、')) || $t('tasks.0118') }}</p>
                 <p class="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[#8A8A93]">{{ original.body || $t('tasks.0119') }}</p>
               </div>
               <div class="min-w-0">
                 <p class="mb-1 font-medium text-[#52525B]">{{ $t('tasks.0120') }}</p>
                 <p class="break-words text-[#111113]">{{ $t('tasks.0115') }}{{ subject || $t('tasks.0116') }}</p>
-                <p class="break-words text-[#111113]">{{ $t('tasks.0117') }}{{ recipients.join('、') || $t('tasks.0118') }}</p>
+                <p class="break-words text-[#111113]">{{ $t('tasks.0117') }}{{ recipients.join($fw('、')) || $t('tasks.0118') }}</p>
                 <p class="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[#111113]">{{ body || $t('tasks.0119') }}</p>
               </div>
             </div>
@@ -119,7 +119,7 @@
   </Teleport>
 </template>
 
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { localizeBackendText, t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import { Loader2, Save, Send, X } from 'lucide-vue-next'
@@ -218,7 +218,7 @@ async function save(approve: boolean): Promise<void> {
       approvalId: target.approvalId,
     }
     if (result.already_resolved) {
-      toast(result.detail || i18nText("tasks.0104"), 'info')
+      toast(localizeBackendText(result.detail || '') || i18nText("tasks.0104"), 'info')
       emit('saved', { ...payload, approved: false, saved: false })
       emit('close')
       return

@@ -38,7 +38,7 @@
             {{ channel.label || channel.provider }}
           </p>
           <p class="truncate text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
-            {{ channel.detail || channel.status || $t('agents.0298') }}
+            {{ $bt(channel.detail || '') || channel.status || $t('agents.0298') }}
           </p>
         </div>
         <div class="flex shrink-0 items-center gap-1.5">
@@ -65,7 +65,8 @@
   </section>
 </template>
 
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
@@ -80,7 +81,7 @@ const emit = defineEmits<{ (e: 'refresh'): void }>()
 
 const updatedLabel = computed(() => {
   if (!props.updatedMs) return i18nText("agents.0284")
-  return i18nText("agents.0292", { 0: new Date(props.updatedMs).toLocaleString('zh-CN', { hour12: false }) })
+  return i18nText("agents.0292", { 0: new Date(props.updatedMs).toLocaleString(dateLocale(), { hour12: false }) })
 })
 
 function statusText(channel: ChannelStatusRow): string {

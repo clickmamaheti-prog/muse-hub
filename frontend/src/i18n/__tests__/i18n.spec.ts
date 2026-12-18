@@ -30,10 +30,12 @@ describe('i18n', () => {
     expect(locale.value).toBe('en-US')
   })
 
-  it('toggles between Chinese and English and persists the selection', () => {
+  it('cycles Chinese, English, Indonesian and persists the selection', () => {
     toggleLocale()
     expect(locale.value).toBe('en-US')
     expect(localStorage.getItem('muse-locale')).toBe('en-US')
+    toggleLocale()
+    expect(locale.value).toBe('id-ID')
     toggleLocale()
     expect(locale.value).toBe('zh-CN')
   })

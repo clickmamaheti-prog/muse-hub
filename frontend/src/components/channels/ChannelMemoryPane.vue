@@ -148,7 +148,7 @@ function kindLabel(kind: string): string {
           </div>
         </div>
         <template v-else>
-          <p class="text-[#111113] leading-relaxed whitespace-pre-wrap break-words" :class="!expandedIds.includes(item.id) && item.content.length > 160 ? 'line-clamp-4' : ''">{{ item.content }}</p>
+          <p class="text-[#111113] leading-relaxed whitespace-pre-wrap break-words" :class="!expandedIds.includes(item.id) && item.content.length > 160 ? 'line-clamp-4' : ''">{{ $bt(item.content) }}</p>
           <button v-if="item.content.length > 160" type="button" class="min-h-10 text-[11px] text-[#52525B] underline underline-offset-2" @click="toggleExpanded(item.id)">{{ expandedIds.includes(item.id) ? $t('agents.0676') : $t('chat.0025') }}</button>
         </template>
       </div>
@@ -171,10 +171,10 @@ function kindLabel(kind: string): string {
       </div>
       <div v-if="!contextBundle?.summary" class="text-[11px] text-[#8A8A93]">{{ $t('chat.0028') }}</div>
       <div v-else-if="!summaryExpanded" class="space-y-1">
-        <p class="text-[11px] text-[#52525B] line-clamp-2 cursor-pointer" @click="summaryExpanded = true">{{ contextBundle.summary.content }}</p>
+        <p class="text-[11px] text-[#52525B] line-clamp-2 cursor-pointer" @click="summaryExpanded = true">{{ $bt(contextBundle.summary.content) }}</p>
         <button type="button" class="min-h-10 text-[11px] text-[#111113] underline underline-offset-2" @click="summaryExpanded = true">{{ $t('chat.0029') }}</button>
       </div>
-      <p v-else class="text-[11px] text-[#52525B] leading-relaxed whitespace-pre-wrap break-words max-h-60 overflow-y-auto feishu-scroll bg-[#FAFAFB] p-2 rounded-lg border border-[#EAEAEF]">{{ contextBundle.summary.content }}</p>
+      <p v-else class="text-[11px] text-[#52525B] leading-relaxed whitespace-pre-wrap break-words max-h-60 overflow-y-auto feishu-scroll bg-[#FAFAFB] p-2 rounded-lg border border-[#EAEAEF]">{{ $bt(contextBundle.summary.content) }}</p>
       <div v-if="historyOpen && historyItems.length > 1" class="pt-1 border-t border-[#EAEAEF] space-y-1.5 max-h-40 overflow-y-auto feishu-scroll">
         <div class="text-[10px] text-[#8A8A93] font-medium">{{ $t('chat.0030') }}{{ historyItems.length }})</div>
         <div v-for="h in historyItems.slice(1)" :key="h.id" class="p-1.5 rounded bg-[#FAFAFB] border border-[#EAEAEF] text-[10px] text-[#52525B] whitespace-pre-wrap">{{ h.content }}</div>

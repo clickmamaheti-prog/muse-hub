@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { locale, t as i18nText } from '@/i18n'
 
 import { computed, ref } from 'vue'
 import { Archive, Ban, ChevronDown, ChevronRight, Plus } from 'lucide-vue-next'
@@ -134,18 +134,18 @@ function reassignTask(taskId: number, event: Event) {
       <div class="flex items-center justify-between gap-2 cursor-pointer" @click="toggleTask(t.id)">
         <span class="font-medium text-[#111113] text-[13px] truncate flex items-center gap-1">
           <ChevronDown v-if="expandedTaskId === t.id" class="w-3.5 h-3.5 text-[#8A8A93] shrink-0" /><ChevronRight v-else class="w-3.5 h-3.5 text-[#8A8A93] shrink-0" />
-          #{{ t.id }} {{ t.title }}
+          #{{ t.id }} {{ $bt(t.title) }}
         </span>
         <span class="px-1.5 py-0.5 rounded-md font-medium shrink-0 whitespace-nowrap" :class="badgeClass(t.status)">{{ hubStatusText(t) }}</span>
       </div>
       <div class="w-full h-1 rounded-full bg-[#EAEAEF] overflow-hidden"><div class="h-full rounded-full bg-[#18181B] transition-all" :style="{ width: Math.max(4, t.progress) + '%' }" /></div>
       <div class="flex items-center justify-between text-[#8A8A93] whitespace-nowrap"><span>{{ $t('tasks.0348') }}{{ agentHandle(t.assignee_agent_id) }}</span><span class="px-1.5 py-0.5 rounded-md font-medium" :class="priorityMeta(t.priority).badgeClass">{{ priorityMeta(t.priority).label }}</span></div>
-      <div v-if="t.current_step" class="text-[#52525B] truncate">{{ t.current_step }}</div>
+      <div v-if="t.current_step" class="text-[#52525B] truncate">{{ $bt(t.current_step) }}</div>
       <div v-if="expandedTaskId === t.id" class="pt-2 border-t border-[#EAEAEF] space-y-2">
         <TaskContractCard v-if="taskDetails[t.id]" :task="taskDetails[t.id]" @review="reviewTask(t.id, $event)" />
         <TaskCheckpointCard v-if="taskDetails[t.id]" :task="taskDetails[t.id]" />
         <div v-for="run in taskDetails[t.id]?.agent_runs || []" :key="run.id" class="space-y-1 text-[11px] text-[#52525B]">
-          <div class="font-medium text-[#111113]">Run #{{ run.id }} · {{ agentHandle(run.agent_id) }}（{{ runStatusLabel(run.status) }}）</div>
+          <div class="font-medium text-[#111113]">Run #{{ run.id }} · {{ agentHandle(run.agent_id) }}{{ locale === 'zh-CN' ? '\uff08' : ' (' }}{{ runStatusLabel(run.status) }}{{ locale === 'zh-CN' ? '\uff09' : ')' }}</div>
           <div v-for="step in run.steps" :key="step.id" class="flex justify-between gap-2 pl-2"><span class="truncate">{{ step.step_no }}. {{ stepKindLabel(step.kind) }}</span><span class="text-[#8A8A93] truncate max-w-[140px]">{{ step.detail.current_step || step.detail.status || 'ok' }}</span></div>
         </div>
         <TaskEventTimeline v-if="taskDetails[t.id]?.events?.length" :events="taskDetails[t.id]?.events || []" />
@@ -166,7 +166,7 @@ function reassignTask(taskId: number, event: Event) {
       </button>
       <div v-if="showArchivedHub" class="px-2.5 pb-2.5 space-y-1.5 border-t border-[#EAEAEF] pt-2">
         <div v-for="t in archivedHubTasks" :key="'h-' + t.id" class="p-2 rounded bg-white border border-[#EAEAEF] space-y-1 opacity-85">
-          <div class="flex items-center justify-between gap-2"><span class="font-medium text-[#52525B] truncate">#{{ t.id }} {{ t.title }}</span><span class="px-1.5 py-0.5 rounded text-[10px] shrink-0" :class="badgeClass(t.status)">{{ hubStatusText(t) }}</span></div>
+          <div class="flex items-center justify-between gap-2"><span class="font-medium text-[#52525B] truncate">#{{ t.id }} {{ $bt(t.title) }}</span><span class="px-1.5 py-0.5 rounded text-[10px] shrink-0" :class="badgeClass(t.status)">{{ hubStatusText(t) }}</span></div>
           <div class="text-[10px] text-[#8A8A93] flex items-center justify-between gap-2"><span>{{ agentHandle(t.assignee_agent_id) }}</span><div class="flex items-center gap-1.5"><span>{{ t.current_step || '' }}</span><button v-if="t.status === 'failed' || t.status === 'cancelled'" class="min-h-[40px] px-2 rounded-lg border border-[#EAEAEF] text-[#52525B] hover:bg-[#F4F4F5] disabled:opacity-50 disabled:cursor-not-allowed" :disabled="pending === `requeue-${t.id}`" @click="requeueTask(t)">{{ pending === `requeue-${t.id}` ? $t('tasks.0353') : $t('tasks.0354') }}</button></div></div>
         </div>
       </div>

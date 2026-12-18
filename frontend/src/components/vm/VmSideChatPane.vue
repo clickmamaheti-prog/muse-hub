@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { isYoloNotice, t as i18nText } from '@/i18n'
 
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { Send, Square, Sparkles, RefreshCw } from 'lucide-vue-next'
@@ -169,7 +169,7 @@ watch(() => props.agent.id, (id) => { if (id) loadDm(id) }, { immediate: true })
       </div>
 
       <template v-for="msg in messages" :key="msg.id">
-        <YoloNoticePill v-if="msg.content.startsWith($t('chat.0145'))" :content="msg.content" :time="formatChatTime(msg.created_at)" />
+        <YoloNoticePill v-if="isYoloNotice(msg.content)" :content="msg.content" :time="formatChatTime(msg.created_at)" />
         <div v-else-if="msg.sender_type === 'system' && msg.msg_type !== 'secret_receipt'" class="text-center text-[11px] text-[#8A8A93]">
           <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#F4F4F5]">{{ msg.content }}</span>
         </div>
@@ -193,7 +193,7 @@ watch(() => props.agent.id, (id) => { if (id) loadDm(id) }, { immediate: true })
 
     <div class="p-2.5 bg-white border-t border-[#EAEAEF] space-y-1.5 shrink-0 text-xs">
       <div v-if="agent.status === 'working' || agent.status === 'thinking'" class="flex items-center justify-between gap-2 px-2.5 py-1 rounded-md bg-[#F4F4F6] text-[#18181B] text-[11px]">
-        <span class="truncate">{{ agent.current_step || $t('vm.0184') }}</span>
+        <span class="truncate">{{ $bt(agent.current_step || '') || $t('vm.0184') }}</span>
         <button class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white text-[#B42318] shrink-0" @click="stopGen">
           <Square class="w-2.5 h-2.5 fill-current" />{{ $t('chat.0187') }}</button>
       </div>

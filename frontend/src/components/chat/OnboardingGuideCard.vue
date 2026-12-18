@@ -49,7 +49,7 @@ const hasOnline = computed(() =>
           <div v-else class="w-5 h-5 rounded-full bg-[#F1F1F3] text-[#111113] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5">2</div>
           <div class="space-y-0.5">
             <div class="font-medium text-[#111113] text-[13px]">{{ $t('chat.0217') }}</div>
-            <p class="text-[#6E6E77] leading-relaxed">{{ $t('chat.0218') }}<code class="px-1 rounded bg-[#F1F1F3] text-[#111113]">SOUL.md</code>。</p>
+            <p class="text-[#6E6E77] leading-relaxed">{{ $t('chat.0218') }}<code class="px-1 rounded bg-[#F1F1F3] text-[#111113]">SOUL.md</code>{{ $fw('。') }}</p>
           </div>
         </div>
         <button class="h-8 px-3 rounded-xl bg-[#F4F4F5] hover:bg-[#EAEAEF] text-[#111113] font-medium inline-flex items-center gap-1.5 shrink-0 pressable" @click="emit('goRoles')">

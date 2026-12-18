@@ -1,3 +1,4 @@
+import { dateLocale } from '@/i18n'
 import { t as i18nText } from '@/i18n'
 // API 层：Noise 实时推送 / 休眠 VM 唤醒 / 云端会话管理（挂载点：CloudSessionsModal.vue、RealtimeStreamIndicator.vue）
 import { ApiError, apiRequest, getStoredToken } from './client'
@@ -91,7 +92,7 @@ export function formatSessionTime(iso: string): string {
   if (diff < 3_600_000) return i18nText("settings.0068", { "0": Math.floor(diff / 60_000) })
   if (diff < 86_400_000) return i18nText("settings.0069", { "0": Math.floor(diff / 3_600_000) })
   if (diff < 7 * 86_400_000) return i18nText("settings.0070", { "0": Math.floor(diff / 86_400_000) })
-  return date.toLocaleDateString('zh-CN')
+  return date.toLocaleDateString(dateLocale())
 }
 
 export function channelLabel(session: CloudSession): string {

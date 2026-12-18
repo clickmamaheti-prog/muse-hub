@@ -195,7 +195,7 @@ defineExpose({ toggleSpeak, react })
       <div class="text-[13px] font-medium">{{ $t('chat.0199') }}{{ receipt?.target_handle || $t('chat.0200') }} · {{ receipt?.label || $t('chat.0099') }}
       </div>
       <div v-if="receipt?.masked_account" class="text-xs text-white/70 font-mono break-all leading-relaxed">{{ $t('chat.0201') }}{{ receipt.masked_account }}{{ $t('chat.0202') }}</div>
-      <div v-else class="text-xs text-white/70">{{ msg.content }}</div>
+      <div v-else class="text-xs text-white/70">{{ $bt(msg.content) }}</div>
     </div>
 
     <div

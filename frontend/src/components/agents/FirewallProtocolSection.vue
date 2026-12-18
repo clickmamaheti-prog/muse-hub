@@ -49,7 +49,7 @@
           v-if="pending && pending.key === protocol.key"
           class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FEF3C7] px-2.5 py-1.5 dark:bg-[#2B2417]"
         >
-          <p class="text-[10px] text-[#B45309] dark:text-[#FCD34D]">{{ $t('agents.0409') }}{{ protocol.title }}{{ $t('agents.0410') }}{{ modeLabel(pending.mode) }}」？
+          <p class="text-[10px] text-[#B45309] dark:text-[#FCD34D]">{{ $t('agents.0409') }}{{ protocol.title }}{{ $t('agents.0410') }}{{ modeLabel(pending.mode) }}{{ $fw('」？') }}
           </p>
           <div class="flex gap-1">
             <button

@@ -273,7 +273,7 @@ watch(selectedId, (next, prev) => {
 
       <footer class="flex shrink-0 items-center justify-between border-t border-[#F1F1F3] bg-[#F7F7F8] px-4 py-2 text-[11px] text-[#8A8A93] dark:border-[#2A2A31] dark:bg-[#17181C] dark:text-[#A9AEB8]">
         <span>{{ directAgents.length }}{{ $t('agents.0471') }}</span>
-        <span :class="!loadError && !failedSections.length && overview?.ok ? 'text-[#10B981]' : 'text-[#DC2626]'">{{ loading ? $t('agents.0231') : loadError ? $t('agents.0127') : failedSections.length ? $t('agents.0472', { 0: failedSections.join('、') }) : overview?.ok ? $t('agents.0473') : $t('agents.0474') }}</span>
+        <span :class="!loadError && !failedSections.length && overview?.ok ? 'text-[#10B981]' : 'text-[#DC2626]'">{{ loading ? $t('agents.0231') : loadError ? $t('agents.0127') : failedSections.length ? $t('agents.0472', { 0: failedSections.join($fw('、')) }) : overview?.ok ? $t('agents.0473') : $t('agents.0474') }}</span>
       </footer>
     </aside>
   </div>

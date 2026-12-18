@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText, useI18n } from '@/i18n'
+<script setup lang="ts">import { LOCALE_LABELS, nextLocale, t as i18nText, useI18n } from '@/i18n'
 
 import { onMounted, ref } from 'vue'
 import { Lock, User, ArrowRight } from 'lucide-vue-next'
@@ -58,7 +58,7 @@ async function onPasswordless() {
       class="fixed top-4 right-4 z-10 h-8 px-3 rounded-lg border border-[#DEE0E3] bg-white text-xs font-medium text-[#52525B] hover:bg-[#F5F6F7]"
       :aria-label="$t('common.10307')"
       @click="toggleLocale"
-    >{{ locale === 'zh-CN' ? $t('common.10306') : $t('common.10305') }}</button>
+    >{{ LOCALE_LABELS[nextLocale(locale)] }}</button>
     <div class="w-full max-w-[400px] bg-white rounded-2xl border border-[#DEE0E3] shadow-sm p-8 space-y-6">
       <div class="space-y-2 text-center">
         <div class="w-12 h-12 mx-auto rounded-xl bg-[#18181B] text-white font-bold text-xl flex items-center justify-center shadow-sm">

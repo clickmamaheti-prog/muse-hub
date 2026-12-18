@@ -122,7 +122,7 @@
   </section>
 </template>
 
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { fw, t as i18nText } from '@/i18n'
 
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { Square, Volume2 } from 'lucide-vue-next'
@@ -235,7 +235,7 @@ async function playIntro(): Promise<void> {
   const intro = [props.identity.name, props.identity.tagline, props.identity.description]
     .map((part) => part.trim())
     .filter(Boolean)
-    .join('，')
+    .join(fw('，'))
   if (!intro) {
     emit('toast', i18nText("agents.0277"))
     return

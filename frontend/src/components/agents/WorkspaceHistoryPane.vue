@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import { FileClock, History, Loader2, RotateCcw } from 'lucide-vue-next'
@@ -27,7 +28,7 @@ let previewSeq = 0
 function formatTime(value: string | null) {
   if (!value) return i18nText("agents.0849")
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(dateLocale(), { hour12: false })
 }
 
 async function loadHistory() {

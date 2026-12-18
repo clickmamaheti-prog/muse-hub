@@ -43,7 +43,7 @@ function cancel(): void {
     </div>
 
     <div v-if="model?.available?.length" class="space-y-1.5">
-      <p class="text-[11px] text-[#8A8A93]">{{ $t('agents.0574') }}{{ model.available.length }}）</p>
+      <p class="text-[11px] text-[#8A8A93]">{{ $t('agents.0574') }}{{ model.available.length }}{{ $fw('）') }}</p>
       <button
         v-for="opt in model.available"
         :key="opt.id"

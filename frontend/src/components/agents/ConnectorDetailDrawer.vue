@@ -100,7 +100,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <div v-else class="flex-1 space-y-5 overflow-y-auto px-4 py-4">
       <section>
         <h3 class="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#18181B] dark:text-[#EAEAEF]">
-          <ShieldCheck class="h-3.5 w-3.5" />{{ $t('agents.0335') }}{{ sections.length }}）
+          <ShieldCheck class="h-3.5 w-3.5" />{{ $t('agents.0335') }}{{ sections.length }}{{ $fw('）') }}
         </h3>
         <div v-if="sections.length" class="space-y-2">
           <pre v-for="(section, index) in sections" :key="index" class="overflow-x-auto rounded-lg border border-[#EAEAEF] bg-[#FAFAFA] p-2 text-[11px] leading-4 text-[#52525B] dark:border-[#34343C] dark:bg-[#1E1F24]">{{ pretty(section) }}</pre>
@@ -110,7 +110,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
       <section>
         <h3 class="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#18181B] dark:text-[#EAEAEF]">
-          <Webhook class="h-3.5 w-3.5" />{{ $t('agents.0337') }}{{ sources.length }}）
+          <Webhook class="h-3.5 w-3.5" />{{ $t('agents.0337') }}{{ sources.length }}{{ $fw('）') }}
         </h3>
         <ul v-if="sources.length" class="space-y-1 text-[12px] text-[#52525B] dark:text-[#A9AEB8]">
           <li v-for="(source, index) in sources" :key="index" class="truncate rounded border border-[#EAEAEF] px-2 py-1 dark:border-[#34343C]">{{ typeof source === 'string' ? source : pretty(source) }}</li>

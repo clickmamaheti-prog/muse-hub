@@ -1,5 +1,5 @@
 <!-- 挂载点：VoiceSettingsSection.vue（Agent 语音设置）｜props: agentId；无 emits -->
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { locale, t as i18nText } from '@/i18n'
 
 import { computed, ref, watch } from 'vue'
 import { Loader2, RefreshCw, Search, Volume2 } from 'lucide-vue-next'
@@ -131,7 +131,7 @@ watch(() => props.agentId, () => {
       <div v-if="activeVoiceId" class="mb-3 rounded-lg border border-[#EAEAEF] px-3 py-2 text-[12px] dark:border-[#34343C]">
         <p class="text-[#8A8A93]">{{ $t('agents.0073') }}</p>
         <p class="font-medium text-[#111113] dark:text-[#EAEAEF]">{{ activeVoiceName || $t('agents.0842') }}</p>
-        <p class="mt-1 break-all font-mono text-[11px] text-[#52525B] dark:text-[#A9AEB8]">voice_id：{{ activeVoiceId }}</p>
+        <p class="mt-1 break-all font-mono text-[11px] text-[#52525B] dark:text-[#A9AEB8]">voice_id{{ locale === 'zh-CN' ? '\uff1a' : ': ' }}{{ activeVoiceId }}</p>
         <p class="mt-1 text-[11px] text-[#8A8A93]">{{ $t('agents.0843') }}</p>
       </div>
 

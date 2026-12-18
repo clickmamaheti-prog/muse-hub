@@ -112,7 +112,7 @@ defineExpose({ wakeVm, connectVm })
         <!-- 左侧：多浏览器窗口切换条 + VM 实时画面（始终保活不掉线） -->
         <div class="flex-1 min-w-0 flex flex-col min-h-0 flex">
           <div v-if="(session?.tasks?.length || 0) > 1" class="px-3 sm:px-4 py-1.5 bg-[#F4F4F6] border-b border-[#EAEAEF] flex items-center gap-1.5 overflow-x-auto text-xs shrink-0">
-            <span class="text-[11px] text-[#52525B] font-medium shrink-0">{{ $t('vm.0148') }}{{ session!.tasks!.length }})：</span>
+            <span class="text-[11px] text-[#52525B] font-medium shrink-0">{{ $t('vm.0148') }}{{ session!.tasks!.length }}){{ $fw('：') }}</span>
             <button
               v-for="(t, idx) in session!.tasks"
               :key="t.task_id"

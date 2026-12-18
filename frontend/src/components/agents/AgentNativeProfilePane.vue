@@ -4,7 +4,7 @@
     <header class="flex items-center justify-between gap-3">
       <div>
         <h2 class="text-[14px] font-semibold text-[#111113] dark:text-[#E5E6EB]">{{ $t('agents.0170') }}</h2>
-        <p class="text-[12px] text-[#52525B] dark:text-[#A1A1AA]">Agent #{{ agentId }}</p>
+        <p class="text-[12px] text-[#52525B] dark:text-[#A1A1AA]">{{ locale === 'id-ID' ? 'Agen' : 'Agent' }} #{{ agentId }}</p>
       </div>
       <button
         type="button"
@@ -132,7 +132,7 @@
   </section>
 </template>
 
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { fw, locale, t as i18nText } from '@/i18n'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, Loader2, RefreshCw } from 'lucide-vue-next'
@@ -177,7 +177,7 @@ const partialError = computed(() => {
   const errors = bundle.value?.errors ?? {}
   const labels = Object.keys(errors)
   if (!labels.length) return ''
-  return i18nText("agents.0166", { 0: labels.join('、') })
+  return i18nText("agents.0166", { 0: labels.join(fw('、')) })
 })
 
 function showToast(message: string): void {

@@ -1,4 +1,4 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { fw, t as i18nText } from '@/i18n'
 
 import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowDown, X } from 'lucide-vue-next'
@@ -31,7 +31,7 @@ const channelAgents = computed(() => {
   return (props.agents ?? []).filter((agent) => memberIds.has(agent.id))
 })
 const coverage = computed(() => (props.book ? playbookCoverage(props.book, channelAgents.value) : null))
-const missingLabels = computed(() => (coverage.value?.missing ?? []).map((tag) => roleMeta(tag).label).join('、'))
+const missingLabels = computed(() => (coverage.value?.missing ?? []).map((tag) => roleMeta(tag).label).join(fw('、')))
 const coverageBlocked = computed(() => !!coverage.value && !coverage.value.ready)
 
 watch(() => props.book, (book) => {
@@ -66,7 +66,7 @@ async function submit() {
 <div v-if="book" ref="dialogRoot" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade" @click.self="!submitting && emit('close')">
     <div class="w-full sm:w-[460px] max-h-[92dvh] overflow-hidden bg-white rounded-t-2xl sm:rounded-2xl border border-[#EAEAEF] shadow-2xl flex flex-col animate-popover" role="dialog" aria-modal="true" :aria-label="$t('common.4804')">
       <header class="h-12 px-4 flex items-center justify-between border-b border-[#EAEAEF] shrink-0">
-        <p class="text-[13px] font-semibold text-[#111113] truncate">{{ $t('roles.0165') }}{{ book.name }}」</p>
+        <p class="text-[13px] font-semibold text-[#111113] truncate">{{ $t('roles.0165') }}{{ $bt(book.name) }}{{ $fw('」') }}</p>
 <button type="button" :aria-label="$t('vm.0037')" class="w-10 h-10 rounded-lg hover:bg-[#F4F4F5] text-[#52525B] flex items-center justify-center" @click="!submitting && emit('close')" :title="$t('vm.0037')"><X class="w-4 h-4" /></button>
       </header>
       <div class="p-4 space-y-3 overflow-y-auto feishu-scroll text-xs">
@@ -84,7 +84,7 @@ async function submit() {
         <p v-if="errorText" class="text-[11px] text-red-600 dark:text-red-400" role="alert">{{ errorText }}</p>
         <div class="rounded-xl border border-[#EAEAEF] bg-[#F7F7F8] p-3 space-y-1.5">
           <p class="text-[11px] font-medium text-[#52525B]">{{ $t('roles.0169') }}{{ book.steps.length }}{{ $t('roles.0170') }}</p>
-          <p v-if="coverage && !coverage.ready" class="text-[11px] text-amber-700" data-testid="playbook-coverage-warning">{{ $t('roles.0171') }}{{ missingLabels || $t('roles.0133') }}。
+          <p v-if="coverage && !coverage.ready" class="text-[11px] text-amber-700" data-testid="playbook-coverage-warning">{{ $t('roles.0171') }}{{ missingLabels || $t('roles.0133') }}{{ $fw('。') }}
             <button type="button" class="underline" @click="emit('openRoles', coverage.missing[0] ?? '')">{{ $t('roles.0172') }}</button>
           </p>
           <template v-for="(title, index) in preview" :key="index">

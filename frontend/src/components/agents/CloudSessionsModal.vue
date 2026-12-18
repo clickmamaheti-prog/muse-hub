@@ -1,5 +1,5 @@
 ﻿<!-- Mount point: rendered by the main Agent detail / fleet drawer. <CloudSessionsModal :open :agent @close @toast /> | props: open/agent; emits: close/toast -->
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { localizeBackendText, t as i18nText } from '@/i18n'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Archive, Check, History, Loader2, Pin, RefreshCw, X, Zap } from 'lucide-vue-next'
@@ -158,7 +158,7 @@ async function wake() {
         break
       }
       if (!result.retryable || attempt === 3) {
-        wakeText.value = result.detail || i18nText("agents.0320")
+        wakeText.value = localizeBackendText(result.detail || '') || i18nText("agents.0320")
         toast(wakeText.value, result.retryable ? 'info' : 'error')
         break
       }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { isYoloNotice } from '@/i18n'
 import FeishuCard from '@/components/shared/FeishuCard.vue'
 import MessageBubble from '@/components/chat/MessageBubble.vue'
 import AgentAvatar from '@/components/shared/AgentAvatar.vue'
@@ -230,10 +231,10 @@ defineExpose({ scrollToBottom, jumpToMessage, firstVisibleId: () => firstVisible
             <span class="px-2.5 py-0.5 rounded-full bg-[#F4F4F5] text-[11px] text-[#8A8A93] font-medium">{{ formatDateDivider(msg.created_at) }}</span>
           </div>
 
-          <YoloNoticePill v-if="msg.content.startsWith($t('chat.0145'))" :data-msg-id="msg.id" :content="msg.content" :time="formatChatTime(msg.created_at)" />
+          <YoloNoticePill v-if="isYoloNotice(msg.content)" :data-msg-id="msg.id" :content="msg.content" :time="formatChatTime(msg.created_at)" />
 
           <div v-else-if="msg.sender_type === 'system' && msg.msg_type !== 'secret_receipt'" :data-msg-id="msg.id" class="text-center text-[11.5px] text-[#8A8A93] py-2 space-y-1 rounded-xl transition-[background-color,box-shadow] duration-500" :class="highlightedMsgId === msg.id ? 'ring-2 ring-[#18181B]/20 bg-[#F4F4F5] p-1.5' : ''">
-            <span class="inline-block px-3 py-1 rounded-full bg-[#F4F4F5]">{{ msg.content }}</span>
+            <span class="inline-block px-3 py-1 rounded-full bg-[#F4F4F5]">{{ $bt(msg.content) }}</span>
             <div v-if="msg.meta?.retry_message_id">
               <button class="px-2.5 py-0.5 rounded-full bg-[#18181B] text-white text-[11px] font-medium" @click="emit('retryMessage', { messageId: msg.meta!.retry_message_id!, agentId: msg.meta?.failed_agent_id })">{{ $t('chat.0146') }}</button>
             </div>

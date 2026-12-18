@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { avatarMotionEnabled, setAvatarMotion } from '@/composables/useAvatarMotion'
-import { useI18n } from '@/i18n'
+import { LOCALE_LABELS, useI18n, type Locale } from '@/i18n'
 
 const { localePref, setLocale } = useI18n()
 
@@ -9,7 +9,7 @@ function onToggle(event: Event): void {
 }
 
 function onLocaleChange(event: Event): void {
-  setLocale((event.target as HTMLSelectElement).value as 'auto' | 'zh-CN' | 'en-US')
+  setLocale((event.target as HTMLSelectElement).value as 'auto' | Locale)
 }
 </script>
 
@@ -40,8 +40,9 @@ function onLocaleChange(event: Event): void {
       @change="onLocaleChange"
     >
       <option value="auto">{{ $t('common.10304') }}</option>
-      <option value="zh-CN">{{ $t('common.10305') }}</option>
-      <option value="en-US">{{ $t('common.10306') }}</option>
+      <option value="id-ID">{{ LOCALE_LABELS['id-ID'] }}</option>
+      <option value="zh-CN">{{ LOCALE_LABELS['zh-CN'] }}</option>
+      <option value="en-US">{{ LOCALE_LABELS['en-US'] }}</option>
     </select>
   </section>
 </template>

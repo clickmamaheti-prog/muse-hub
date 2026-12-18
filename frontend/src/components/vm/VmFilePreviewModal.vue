@@ -189,7 +189,7 @@ watch([() => props.agent?.id, () => props.entry?.path], () => { void load() }, {
               {{ isBinary ? $t('vm.0093', { 0: formatBytes(size) }) : $t('vm.0094') }}
             </p>
             <a :href="downloadUrl" class="inline-flex items-center gap-1 rounded-lg bg-[#18181B] px-3 py-1.5 text-[12px] font-medium text-white" download>
-              <Download class="h-3.5 w-3.5" />{{ $t('vm.0095') }}{{ formatBytes(size) }}）
+              <Download class="h-3.5 w-3.5" />{{ $t('vm.0095') }}{{ formatBytes(size) }}{{ $fw('）') }}
             </a>
           </div>
         </div>

@@ -60,7 +60,7 @@ function submit(action: 'approve' | 'reject') {
       </ul>
     </div>
     <div v-if="task.artifacts.length">
-      <p class="text-[10px] text-[#8A8A93] mb-1">{{ $t('tasks.0359') }}{{ task.artifacts.length }}）</p>
+      <p class="text-[10px] text-[#8A8A93] mb-1">{{ $t('tasks.0359') }}{{ task.artifacts.length }}{{ $fw('）') }}</p>
       <div class="space-y-1">
         <template v-for="item in task.artifacts" :key="item.url">
           <a v-if="safeArtifactUrl(item.url)" :href="safeArtifactUrl(item.url) || undefined" target="_blank" rel="noopener noreferrer" class="block text-[11px] text-[#111113] underline underline-offset-2 truncate hover:text-[#52525B]">{{ item.name }} · {{ item.kind }}</a>

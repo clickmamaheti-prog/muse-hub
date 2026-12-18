@@ -1,4 +1,5 @@
-<script setup lang="ts">import { t as i18nText } from '@/i18n'
+<script setup lang="ts">import { dateLocale } from '@/i18n'
+import { BACKEND_WAITING_TEXT, t as i18nText } from '@/i18n'
 
 import { computed, onMounted, ref } from 'vue'
 import { useVisibilityPoll } from '@/composables/useVisibilityPoll'
@@ -32,7 +33,7 @@ async function load(silent = false) {
     items.value = res.items
     failed.value = res.failed.length
     error.value = ''
-    updatedAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    updatedAt.value = new Date().toLocaleTimeString(dateLocale(), { hour12: false })
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : i18nText("tasks.0062")
   } finally {
@@ -104,8 +105,8 @@ useVisibilityPoll(() => load(true), 15000)
             <span class="text-[#8A8A93] truncate">{{ item.domain || $t('tasks.0067') }}</span>
             <span
               class="shrink-0 font-medium"
-              :class="item.display_status.includes($t('agents.0829')) ? 'text-amber-600' : 'text-[#18181B]'"
-            >{{ item.display_status }}</span>
+              :class="item.display_status.includes(BACKEND_WAITING_TEXT) || item.display_status.includes($t('agents.0829')) ? 'text-amber-600' : 'text-[#18181B]'"
+            >{{ $bt(item.display_status) }}</span>
           </div>
           <button
             class="w-full h-8 rounded-lg bg-[#F4F4F6] hover:bg-[#E4E4E8] text-[#18181B] text-[11px] font-medium pressable inline-flex items-center justify-center gap-1"
