@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import hash_password
 from app.models.base import utcnow
-from app.models import Agent, AgentRun, Channel, User
+from app.models import Agent, AgentRun, Channel, ReleaseNotification, User
 
 
 def ensure_default_admin(db: Session) -> None:
@@ -40,6 +40,33 @@ def ensure_general_channel(db: Session) -> None:
                    owner_id=admin.id if admin is not None else None))
     db.commit()
 
+FIRST_RELEASE_KEY = "2026-12-21-login-workspace-bahasa-indonesia"
+
+
+def ensure_first_release_notification(db: Session) -> None:
+    """Seed the first update notice once, idempotent by release key."""
+    existing = db.scalar(
+        select(ReleaseNotification.id).where(
+            ReleaseNotification.release_key == FIRST_RELEASE_KEY
+        )
+    )
+    if existing is not None:
+        return
+    db.add(
+        ReleaseNotification(
+            release_key=FIRST_RELEASE_KEY,
+            kind="server",
+            title="Muse Hub sudah diperbarui",
+            body=(
+                "Login baru dengan logo kucing, daftar akun sendiri, "
+                "workspace pribadi untuk tiap user, dan Bahasa Indonesia. "
+                "Menu baru dari server langsung tampil di aplikasi ini, "
+                "tidak perlu update APK."
+            ),
+        )
+    )
+    db.commit()
+
 
 def recover_orphaned_runs(db: Session) -> int:
     """Fail runs left running by a restart and release their busy agents."""
@@ -61,3 +88,4 @@ def bootstrap_defaults(db: Session) -> None:
     """Idempotently seed data required for a usable installation."""
     ensure_default_admin(db)
     ensure_general_channel(db)
+    ensure_first_release_notification(db)

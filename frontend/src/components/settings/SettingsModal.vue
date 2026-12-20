@@ -8,6 +8,7 @@ import SettingsWebhookTab from './SettingsWebhookTab.vue'
 import SettingsSecurityTab from './SettingsSecurityTab.vue'
 import SettingsPersonalMemoryTab from './SettingsPersonalMemoryTab.vue'
 import SettingsDisplayTab from './SettingsDisplayTab.vue'
+import SettingsReleaseTab from './SettingsReleaseTab.vue'
 import { useOverlayLayer } from '@/components/layout/overlayLayer'
 import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 const dialogRoot = ref<HTMLElement | null>(null)
 useOverlayLayer({ isOpen: () => props.open, root: () => dialogRoot.value, dismiss: () => emit('close') })
 
-type TabKey = 'network' | 'notify' | 'openai' | 'security' | 'memory' | 'display'
+type TabKey = 'network' | 'notify' | 'openai' | 'security' | 'memory' | 'display' | 'release'
 const tab = ref<TabKey>('network')
 const tabs = computed<Array<{ key: TabKey; label: string; icon: typeof Wifi }>>(() => {
   const all: Array<{ key: TabKey; label: string; icon: typeof Wifi }> = [
@@ -31,6 +32,7 @@ const tabs = computed<Array<{ key: TabKey; label: string; icon: typeof Wifi }>>(
     { key: 'security', label: i18nText("common.10408"), icon: KeyRound },
     { key: 'memory', label: i18nText("common.10409"), icon: Brain },
     { key: 'display', label: i18nText("common.10402"), icon: Sparkles },
+    { key: 'release', label: 'Notif update', icon: Bell },
   ]
   return auth.isAdmin ? all : all.filter((t) => ['security', 'memory', 'display'].includes(t.key))
 })
@@ -151,6 +153,7 @@ watch(() => props.open, (v) => { if (v) { tab.value = auth.isAdmin ? 'network' :
           <SettingsPersonalMemoryTab v-if="tab === 'memory'" @toast="emit('toast', $event)" />
           <SettingsDisplayTab v-else-if="tab === 'display'" @toast="emit('toast', $event)" />
           <SettingsSecurityTab v-else-if="tab === 'security'" @toast="emit('toast', $event)" />
+          <SettingsReleaseTab v-else-if="tab === 'release' && auth.isAdmin" @toast="emit('toast', $event)" />
         </div>
       </div>
     </div>

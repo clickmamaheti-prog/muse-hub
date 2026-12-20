@@ -7,6 +7,7 @@ from app.models.context import ContextItem
 from app.models.interactions import InteractionRequest
 from app.models.messages import Message
 from app.models.personal_memory import PersonalMemory
+from app.models.release_notification import ReleaseNotification, ReleaseNotificationRead
 from app.models.role_preset import RolePreset
 from app.models.routing import RoutingDecision
 from app.models.scheduled_job import ScheduledJob
@@ -28,6 +29,8 @@ __all__ = [
     "InteractionRequest",
     "Message",
     "PersonalMemory",
+    "ReleaseNotification",
+    "ReleaseNotificationRead",
     "RolePreset",
     "RoutingDecision",
     "ScheduledJob",
