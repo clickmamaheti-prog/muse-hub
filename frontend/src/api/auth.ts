@@ -10,6 +10,11 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
+  register: (username: string, password: string, confirmPassword: string) =>
+    apiRequest<LoginData>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, confirm_password: confirmPassword }),
+    }),
   loginOptions: () => apiRequest<{ passwordless: boolean }>('/api/auth/login-options'),
   passwordlessLogin: () =>
     apiRequest<LoginData>('/api/auth/passwordless-login', { method: 'POST' }),

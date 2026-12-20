@@ -9,7 +9,7 @@ import { localizeBackendTextFor } from './backendText'
 export type Locale = 'id-ID' | 'zh-CN' | 'en-US'
 export type LocalePreference = 'auto' | Locale
 
-const STORAGE_KEY = 'muse-locale'
+const STORAGE_KEY = 'muse-locale-v2'
 const messages: Record<Locale, Record<MessageKey, string>> = {
   'id-ID': idID,
   'zh-CN': zhCN,
@@ -19,16 +19,14 @@ const messages: Record<Locale, Record<MessageKey, string>> = {
 export function detectLocale(): Locale {
   if (import.meta.env.MODE === 'test') return 'zh-CN'
   const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(STORAGE_KEY)
-  if (saved === 'id-ID' || saved === 'zh-CN' || saved === 'en-US') return saved
+  if (saved === 'id-ID' || saved === 'en-US') return saved
   const language = typeof navigator === 'undefined' ? '' : navigator.language || ''
-  const lower = language.toLowerCase()
-  if (lower.startsWith('zh')) return 'zh-CN'
-  return lower.startsWith('en') ? 'en-US' : 'id-ID'
+  return language.toLowerCase().startsWith('en') ? 'en-US' : 'id-ID'
 }
 
 function readPreference(): LocalePreference {
   const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(STORAGE_KEY)
-  return saved === 'auto' || saved === 'id-ID' || saved === 'zh-CN' || saved === 'en-US' ? saved : 'id-ID'
+  return saved === 'auto' || saved === 'id-ID' || saved === 'en-US' ? saved : 'id-ID'
 }
 
 function applyDocumentLang(value: Locale): void {
@@ -65,11 +63,11 @@ export const LOCALE_LABELS: Record<Locale, string> = {
 
 /** Locale untuk Intl dan toLocale*String. Indonesia memakai id-ID, bahasa lain tetap seperti sebelumnya. */
 export function dateLocale(): string {
-  return locale.value === 'id-ID' ? 'id-ID' : 'zh-CN'
+  return locale.value
 }
 
 export function nextLocale(value: Locale): Locale {
-  const order: Locale[] = ['zh-CN', 'en-US', 'id-ID']
+  const order: Locale[] = ['id-ID', 'en-US']
   return order[(order.indexOf(value) + 1) % order.length]
 }
 
@@ -79,7 +77,7 @@ export function toggleLocale(): void {
 
 export function t(key: MessageKey | (string & {}), params?: Record<string, string | number>): string {
   const current = messages[locale.value] as Record<string, string>
-  const template = current[key] ?? zhCN[key as MessageKey] ?? key
+  const template = current[key] ?? idID[key as MessageKey] ?? key
   if (!params) return template
   return template.replace(/\{(\w+)\}/g, (match: string, name: string) =>
     name in params ? String(params[name]) : match,

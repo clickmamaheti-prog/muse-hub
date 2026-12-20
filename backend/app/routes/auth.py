@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -16,7 +16,7 @@ from app.core.exceptions import AppError, ForbiddenError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models import User
 from app.routes.deps import get_current_user
-from app.schemas.auth import ChangePasswordRequest, LoginData, LoginOptionsOut, LoginRequest, UserOut
+from app.schemas.auth import ChangePasswordRequest, LoginData, LoginOptionsOut, LoginRequest, RegisterRequest, UserOut
 from app.schemas.common import Data
 from app.services import ticket_service
 
@@ -27,6 +27,9 @@ USER_MAX_FAILURES = 20
 _MAX_RATE_KEYS = 2048
 _login_failures: dict[str, list[float]] = defaultdict(list)
 _user_failures: dict[str, list[float]] = defaultdict(list)
+REGISTER_WINDOW_SECONDS = 3600.0
+REGISTER_MAX_PER_IP = 10
+_register_attempts: dict[str, list[float]] = defaultdict(list)
 
 
 def _is_trusted_proxy(host: str) -> bool:
@@ -72,7 +75,7 @@ def _check_login_rate(ip: str, username: str = "") -> None:
     user_key = username.strip().lower()
     user_recent = _prune_bucket(_user_failures, user_key, now) if user_key else []
     if len(ip_recent) >= LOGIN_MAX_FAILURES or len(user_recent) >= USER_MAX_FAILURES:
-        raise HTTPException(status_code=429, detail="登录失败次数过多，请 1 分钟后再试")
+        raise HTTPException(status_code=429, detail="Terlalu banyak percobaan masuk. Coba lagi 1 menit lagi")
 
 
 @router.get("/login-options", response_model=Data[LoginOptionsOut])
@@ -85,13 +88,37 @@ def login_options() -> dict:
 def passwordless_login(db: Session = Depends(get_db)) -> dict:
     """Issue the configured admin token without a password when explicitly enabled."""
     if not settings.enable_passwordless_login:
-        raise ForbiddenError("免密登录未开启")
+        raise ForbiddenError("Masuk tanpa kata sandi tidak aktif")
     user = db.scalar(select(User).where(User.username == settings.admin_username))
     if user is None:
-        raise UnauthorizedError("管理员账号不存在")
+        raise UnauthorizedError("Akun tidak ditemukan")
     token = create_access_token(str(user.id), user.role)
     data = LoginData(access_token=token, user=UserOut.model_validate(user))
     return {"data": data}
+
+
+@router.post("/register", response_model=Data[LoginData], status_code=201)
+def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    """Buat akun member biasa dan langsung beri sesi milik user itu sendiri."""
+    ip = _client_ip(request)
+    now = time.monotonic()
+    recent = [ts for ts in _register_attempts.get(ip, ()) if now - ts < REGISTER_WINDOW_SECONDS]
+    if len(recent) >= REGISTER_MAX_PER_IP:
+        raise HTTPException(status_code=429, detail="Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti")
+    recent.append(now)
+    _register_attempts[ip] = recent
+    username = payload.username.strip()
+    if username.lower() == settings.admin_username.strip().lower():
+        raise AppError("Nama pengguna sudah dipakai")
+    existing = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+    if existing is not None:
+        raise AppError("Nama pengguna sudah dipakai")
+    user = User(username=username, password_hash=hash_password(payload.password), role="member")
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    token = create_access_token(str(user.id), user.role)
+    return {"data": LoginData(access_token=token, user=UserOut.model_validate(user))}
 
 
 @router.post("/login", response_model=Data[LoginData])
@@ -100,13 +127,13 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     ip = _client_ip(request)
     user_key = payload.username.strip().lower()
     _check_login_rate(ip, user_key)
-    user = db.scalar(select(User).where(User.username == payload.username))
+    user = db.scalar(select(User).where(func.lower(User.username) == payload.username.strip().lower()))
     if user is None or not verify_password(payload.password, user.password_hash):
         now = time.monotonic()
         _login_failures[ip].append(now)
         if user_key:
             _user_failures[user_key].append(now)
-        raise UnauthorizedError("用户名或密码错误")
+        raise UnauthorizedError("Nama pengguna atau kata sandi salah")
     _login_failures.pop(ip, None)
     if user_key:
         _user_failures.pop(user_key, None)
@@ -137,7 +164,7 @@ def change_password(payload: ChangePasswordRequest, db: Session = Depends(get_db
                     current_user: User = Depends(get_current_user)) -> dict:
     """Change the signed-in user's password after verifying the old one."""
     if not verify_password(payload.old_password, current_user.password_hash):
-        raise AppError("旧密码不正确")
+        raise AppError("Kata sandi lama salah")
     current_user.password_hash = hash_password(payload.new_password)
     db.commit()
     return {"data": {"changed": True}}

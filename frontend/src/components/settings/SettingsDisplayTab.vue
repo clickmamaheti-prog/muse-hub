@@ -41,7 +41,6 @@ function onLocaleChange(event: Event): void {
     >
       <option value="auto">{{ $t('common.10304') }}</option>
       <option value="id-ID">{{ LOCALE_LABELS['id-ID'] }}</option>
-      <option value="zh-CN">{{ LOCALE_LABELS['zh-CN'] }}</option>
       <option value="en-US">{{ LOCALE_LABELS['en-US'] }}</option>
     </select>
   </section>

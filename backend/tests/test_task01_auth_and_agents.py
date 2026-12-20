@@ -68,7 +68,7 @@ def test_login_wrong_password_returns_401(client):
         json={"username": "admin", "password": "definitely-wrong"},
     )
     assert response.status_code == 401
-    assert assert_envelope(response) == "用户名或密码错误"
+    assert assert_envelope(response) == "Nama pengguna atau kata sandi salah"
 
 
 def test_login_unknown_user_returns_401(client):
@@ -77,7 +77,7 @@ def test_login_unknown_user_returns_401(client):
         json={"username": "ghost", "password": "whatever-password"},
     )
     assert response.status_code == 401
-    assert assert_envelope(response) == "用户名或密码错误"
+    assert assert_envelope(response) == "Nama pengguna atau kata sandi salah"
 
 
 def test_agents_without_token_returns_401(client):

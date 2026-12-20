@@ -40,6 +40,13 @@ export const useAuthStore = defineStore('auth', () => {
     setStoredToken(data.access_token)
   }
 
+  async function register(username: string, password: string, confirmPassword: string) {
+    const data = await authApi.register(username, password, confirmPassword)
+    token.value = data.access_token
+    user.value = data.user
+    setStoredToken(data.access_token)
+  }
+
   async function passwordlessLogin() {
     const data = await authApi.passwordlessLogin()
     token.value = data.access_token
@@ -47,5 +54,5 @@ export const useAuthStore = defineStore('auth', () => {
     setStoredToken(data.access_token)
   }
 
-  return { token, user, initialized, restore, login, passwordlessLogin, logout }
+  return { token, user, initialized, restore, login, register, passwordlessLogin, logout }
 })

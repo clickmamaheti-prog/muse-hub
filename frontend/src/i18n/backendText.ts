@@ -149,6 +149,10 @@ function localizeToIndonesian(text: string, depth = 0): string {
   }
   let replaced = trimmed
   for (const [from, to] of BACKEND_LABELS_ID) replaced = replaced.split(from).join(to)
+  if (replaced !== trimmed && !HAN.test(replaced)) return replaced
+  // Pesan status atau error pendek yang belum punya padanan tidak boleh tampil Mandarin.
+  // Konten panjang dari user atau agen tetap dipertahankan apa adanya.
+  if (trimmed.length <= 160) return 'Terjadi kesalahan. Coba lagi'
   return replaced === trimmed ? text : replaced
 }
 

@@ -18,16 +18,14 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler): void {
   onUnauthorized = fn
 }
 
-const TOKEN_KEY = 'muse_access_token'
+const TOKEN_KEY = 'muse_access_token_v2'
+const LEGACY_TOKEN_KEY = 'muse_access_token'
 
 export function getStoredToken(): string {
-  const sessionToken = sessionStorage.getItem(TOKEN_KEY)
-  if (sessionToken) return sessionToken
-  const legacyToken = localStorage.getItem(TOKEN_KEY)
-  if (!legacyToken) return ''
-  sessionStorage.setItem(TOKEN_KEY, legacyToken)
-  localStorage.removeItem(TOKEN_KEY)
-  return legacyToken
+  // Sesi lama sengaja tidak dimigrasi. Semua user masuk ulang sekali dengan akunnya sendiri.
+  sessionStorage.removeItem(LEGACY_TOKEN_KEY)
+  localStorage.removeItem(LEGACY_TOKEN_KEY)
+  return sessionStorage.getItem(TOKEN_KEY) || ''
 }
 
 export function setStoredToken(token: string): void {
@@ -35,7 +33,9 @@ export function setStoredToken(token: string): void {
     sessionStorage.setItem(TOKEN_KEY, token)
   } else {
     sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(LEGACY_TOKEN_KEY)
     localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(LEGACY_TOKEN_KEY)
   }
 }
 
