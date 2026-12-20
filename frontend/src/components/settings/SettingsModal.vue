@@ -95,7 +95,7 @@ async function loadSettings() {
     emit('toast', { text: err instanceof ApiError ? err.message : i18nText("common.10420"), tone: 'error' })
   }
 }
-watch(() => props.open, (v) => { if (v) { tab.value = auth.isAdmin ? 'network' : 'display'; if (auth.isAdmin) loadSettings() } })
+watch(() => props.open, (v) => { if (v) { tab.value = auth.isAdmin ? 'network' : 'display'; if (auth.isAdmin) loadSettings() } }, { immediate: true })
 </script>
 
 <template>
@@ -114,7 +114,7 @@ watch(() => props.open, (v) => { if (v) { tab.value = auth.isAdmin ? 'network' :
         </nav>
 
         <div class="flex-1 min-h-0 overflow-y-auto feishu-scroll p-4 space-y-4 text-xs">
-          <template v-if="tab === 'network'">
+          <template v-if="tab === 'network' && auth.isAdmin">
             <section class="p-4 rounded-xl border border-[#EAEAEF] bg-[#FAFAFB] space-y-2.5">
               <div class="flex items-center gap-1.5 font-semibold text-[13px] text-[#111113]"><Wifi class="w-4 h-4 text-[#52525B]" />{{ $t('common.10421') }}</div>
               <input v-model="testProxy" type="text" :placeholder="$t('settings.0059')" class="w-full px-3 py-2 rounded-xl border bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" :class="proxyError ? 'border-[#DC2626]' : 'border-[#EAEAEF]'" />
@@ -129,7 +129,7 @@ watch(() => props.open, (v) => { if (v) { tab.value = auth.isAdmin ? 'network' :
             </section>
           </template>
 
-          <template v-else-if="tab === 'openai'">
+          <template v-else-if="tab === 'openai' && auth.isAdmin">
             <section class="p-4 rounded-xl border border-[#EAEAEF] bg-[#FAFAFB] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="flex items-center gap-1.5 font-semibold text-[13px] text-[#111113]"><Terminal class="w-4 h-4 text-[#52525B]" />{{ $t('common.10425') }}</span>
