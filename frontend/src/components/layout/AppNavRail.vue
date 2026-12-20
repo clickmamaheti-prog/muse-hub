@@ -3,6 +3,8 @@ import { MessageSquare, Bot, Sparkles, ShieldCheck, Radar, Search, VolumeX, Volu
 import type { NavSection, RightDrawerTab } from '@/types/navigation'
 import { themeLabel, useTheme } from '@/composables/useTheme'
 import { useI18n } from '@/i18n'
+import { useAuthStore } from '@/stores/auth'
+const auth = useAuthStore()
 
 const { theme, cycleTheme } = useTheme()
 const { toggleLocale } = useI18n()
@@ -32,7 +34,7 @@ defineEmits<{
 <template>
   <aside class="hidden md:flex w-[62px] shrink-0 bg-[#F4F4F5] border-r border-[#E6E6EA] text-[#6E6E77] flex-col items-center justify-between py-3.5 select-none">
     <div class="flex flex-col items-center gap-3 w-full">
-      <div class="relative cursor-pointer" :title="`${username} (Owner)`">
+      <div class="relative cursor-pointer" :title="username">
         <div class="w-9 h-9 rounded-xl bg-[#18181B] text-white font-semibold text-sm flex items-center justify-center shadow-[0_1px_2px_rgba(0,0,0,0.12)]">
           {{ username.slice(0, 1).toUpperCase() }}
         </div>
@@ -120,7 +122,7 @@ defineEmits<{
        :aria-label="isMuted ? $t('layout.0005') : $t('layout.0006')">
         <VolumeX v-if="isMuted" class="w-4 h-4" /><Volume2 v-else class="w-4 h-4" />
       </button>
-      <button class="w-9 h-9 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#111113] flex items-center justify-center pressable" :title="$t('layout.0073')" @click="$emit('openSettings')" :aria-label="$t('layout.0073')">
+      <button v-if="auth.isAdmin" class="w-9 h-9 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#111113] flex items-center justify-center pressable" :title="$t('layout.0073')" @click="$emit('openSettings')" :aria-label="$t('layout.0073')">
         <Settings class="w-4 h-4" />
       </button>
       <button class="w-9 h-9 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#111113] flex items-center justify-center pressable" :title="$t('common.10307')" @click="toggleLocale" :aria-label="$t('common.10307')">

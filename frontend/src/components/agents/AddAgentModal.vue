@@ -12,6 +12,8 @@ import HostedLlmSettingsPane from '@/components/agents/HostedLlmSettingsPane.vue
 import MuseDirectSessionSettings from '@/components/agents/MuseDirectSessionSettings.vue'
 import type { AgentCreated, AgentOut, AgentTransport, ChannelOut } from '@/types/muse'
 import { cleanCookie, useAgentCredentialForm } from './agentCredentialForm'
+import { useAuthStore } from '@/stores/auth'
+const auth = useAuthStore()
 import { AGENT_HANDLE_RE, createAgentFormDefaults, normalizeAgentHandle, randomMuseHandle } from '@/composables/agentFormDefaults'
 const props = defineProps<{ open: boolean; editingAgent: AgentOut | null; latestHandshakedAgentId: number | null; activeChannelId?: number | null; channels: ChannelOut[] }>()
 
@@ -82,7 +84,7 @@ async function removeCurrentAgent() {
 watch(() => [props.open, props.editingAgent], () => {
   errorMsg.value = ''; createdResult.value = null; showDevModes.value = false; selectedPresetKey.value = ''; promptPreviewText.value = ''
   const a = props.editingAgent
-  handle.value = a?.handle ?? ''; displayName.value = a?.display_name ?? ''; role.value = a?.role || 'worker'; systemPrompt.value = a?.system_prompt || ''; transport.value = a?.transport ?? 'muse_direct'; modelId.value = a?.model_id || 'gpt-4o-mini'; llmBaseUrl.value = a?.llm_base_url || ''; llmApiKey.value = ''
+  handle.value = a?.handle ?? ''; displayName.value = a?.display_name ?? ''; role.value = a?.role || 'worker'; systemPrompt.value = a?.system_prompt || ''; transport.value = a?.transport ?? (auth.isAdmin ? 'muse_direct' : 'hosted'); modelId.value = a?.model_id || 'gpt-4o-mini'; llmBaseUrl.value = a?.llm_base_url || ''; llmApiKey.value = ''
   museCookie.value = ''; museProxyUrl.value = a?.muse_proxy_url || ''; museSessionId.value = a?.muse_session_id || ''; sessionMode.value = a?.session_mode || 'side_chat'; proactiveTarget.value = a?.proactive_target || 'dm'; proactiveChannelId.value = a?.proactive_channel_id ?? null; approvalPolicy.value = a?.approval_policy ?? 'manual'
 })
 
@@ -203,7 +205,7 @@ async function submit() {
         <div v-if="!editingAgent" class="space-y-2">
           <label class="text-[#52525B] font-medium">{{ $t('agents.0018') }}</label>
           <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" class="p-2.5 rounded-lg border text-left transition space-y-1" :class="transport === 'muse_direct' ? 'border-[#2563EB] bg-[#F4F4F5]/70 ring-1 ring-[#18181B]' : 'border-[#EAEAEF] hover:bg-[#F7F7F8]'" @click="transport = 'muse_direct'">
+            <button v-if="auth.isAdmin" type="button" class="p-2.5 rounded-lg border text-left transition space-y-1" :class="transport === 'muse_direct' ? 'border-[#2563EB] bg-[#F4F4F5]/70 ring-1 ring-[#18181B]' : 'border-[#EAEAEF] hover:bg-[#F7F7F8]'" @click="transport = 'muse_direct'">
               <div class="flex items-center gap-1.5 font-semibold text-[#111113]"><Sparkles class="w-3.5 h-3.5 text-[#2563EB]" />{{ $t('agents.0019') }}</div>
               <div class="text-[11px] text-[#52525B]">{{ $t('agents.0020') }}</div>
             </button>
@@ -220,7 +222,7 @@ async function submit() {
           </div>
         </div>
 
-        <template v-if="transport === 'muse_direct'">
+        <template v-if="auth.isAdmin && transport === 'muse_direct'">
           <div v-if="editingAgent" class="p-3 rounded-lg bg-[#F4F4F5] border border-[#D4D4D8] flex items-center justify-between gap-2">
             <div>
               <p class="font-medium text-[#111113]">{{ $t('agents.0026') }}</p>

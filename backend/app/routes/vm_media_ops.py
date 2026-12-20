@@ -46,7 +46,7 @@ async def vm_file_thumbnail(
     db: Session = Depends(get_db),
 ) -> Response:
     """Stream one authenticated VM thumbnail for direct img tags."""
-    _media_user(token, credentials, db, ticket=ticket)
+    _media_user(token, credentials, db, ticket=ticket, admin_only=True)
     data, media_type = await asyncio.to_thread(
         vm_media_ops_service.get_vm_thumbnail, db, agent_id, path
     )
@@ -125,7 +125,7 @@ async def vm_preview_image(
     db: Session = Depends(get_db),
 ) -> Response:
     """Stream one authenticated computer preview frame."""
-    _media_user(token, credentials, db, ticket=ticket)
+    _media_user(token, credentials, db, ticket=ticket, admin_only=True)
     data, media_type = await asyncio.to_thread(
         vm_media_ops_service.get_vm_preview_image, db, agent_id, task_id, sha256
     )

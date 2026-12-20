@@ -9,8 +9,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.services.ownership import owner_condition
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
-from app.models import Agent, AgentRun, ChannelMember, InteractionRequest, Message, Task, User
+from app.models import Agent, AgentRun, Channel, ChannelMember, InteractionRequest, Message, Task, User
 from app.models.base import utcnow
 from app.schemas.interaction import InteractionCreate, InteractionRespond
 from app.services import channel_service, task_service
@@ -171,6 +172,7 @@ def list_interactions(
     page_size: int,
     status: str | None = None,
     channel_id: int | None = None,
+    owner_id: int | None = None,
 ) -> tuple[list[InteractionRequest], int]:
     """Return one page of interaction cards with admin filters."""
     conditions = []
@@ -178,8 +180,11 @@ def list_interactions(
         conditions.append(InteractionRequest.status == status)
     if channel_id is not None:
         conditions.append(InteractionRequest.channel_id == channel_id)
-    statement = select(InteractionRequest)
-    count_statement = select(func.count()).select_from(InteractionRequest)
+    statement = select(InteractionRequest).join(Channel, Channel.id == InteractionRequest.channel_id)
+    count_statement = select(func.count()).select_from(InteractionRequest).join(
+        Channel, Channel.id == InteractionRequest.channel_id)
+    if owner_id is not None:
+        conditions.append(owner_condition(db, Channel.owner_id, owner_id))
     if conditions:
         statement = statement.where(*conditions)
         count_statement = count_statement.where(*conditions)

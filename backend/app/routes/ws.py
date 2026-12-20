@@ -38,20 +38,28 @@ def _authenticate(token: str) -> tuple[int, str] | None:
         return (user.id, user.role) if user is not None else None
 
 
-def _channel_exists(db: Session, channel_id: int) -> bool:
-    """Check that a subscription target exists."""
-    return db.get(Channel, channel_id) is not None
+def _channel_exists(db: Session, channel_id: int, user_id: int | None = None) -> bool:
+    """Check that a subscription target exists and belongs to the user."""
+    channel = db.get(Channel, channel_id)
+    if channel is None:
+        return False
+    if user_id is not None and channel.owner_id is not None and channel.owner_id != user_id:
+        return False
+    if user_id is not None and channel.owner_id is None:
+        user = db.get(User, user_id)
+        return user is not None and user.role == "admin"
+    return True
 
 
-async def _handle_client_message(websocket: WebSocket, data: dict) -> None:
+async def _handle_client_message(websocket: WebSocket, data: dict, user_id: int | None = None) -> None:
     """Process subscribe/unsubscribe/ping control frames."""
     message_type = data.get("type")
     channel_id = data.get("channel_id")
     if message_type in ("subscribe", "unsubscribe") and isinstance(channel_id, int):
         with SessionLocal() as db:
-            exists = _channel_exists(db, channel_id)
+            exists = _channel_exists(db, channel_id, user_id)
         if not exists:
-            await websocket.send_json({"type": "error", "detail": "频道不存在"})
+            await websocket.send_json({"type": "error", "detail": "Kanal tidak ditemukan"})
             return
         if message_type == "subscribe":
             await manager.subscribe(websocket, channel_id)
@@ -78,15 +86,12 @@ async def browser_ws(
     if identity is None:
         await websocket.close(code=4401)
         return
-    if identity[1] != "admin":
-        await websocket.close(code=4403)
-        return
     await manager.connect(websocket)
     try:
         while True:
             data = await websocket.receive_json()
             if isinstance(data, dict):
-                await _handle_client_message(websocket, data)
+                await _handle_client_message(websocket, data, identity[0])
     except (WebSocketDisconnect, ValueError, RuntimeError):
         pass
     finally:

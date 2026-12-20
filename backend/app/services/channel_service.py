@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
+from app.services.ownership import owner_condition
 from app.models import Agent, AgentRun, Channel, ChannelMember, ContextItem, Message
 from app.models.base import utcnow
 from app.schemas.channel import ChannelCreate, ChannelUpdate
@@ -67,11 +68,15 @@ def channel_to_dict(db: Session, channel: Channel) -> dict:
 
 
 def list_channels(
-    db: Session, page: int, page_size: int, channel_type: str | None = None
+    db: Session, page: int, page_size: int, channel_type: str | None = None,
+    owner_id: int | None = None,
 ) -> tuple[list[Channel], int]:
     """Return one page of channels plus the filtered total."""
     statement = select(Channel)
     count_statement = select(func.count()).select_from(Channel)
+    if owner_id is not None:
+        statement = statement.where(owner_condition(db, Channel.owner_id, owner_id))
+        count_statement = count_statement.where(owner_condition(db, Channel.owner_id, owner_id))
     if channel_type:
         statement = statement.where(Channel.channel_type == channel_type)
         count_statement = count_statement.where(Channel.channel_type == channel_type)
@@ -79,11 +84,11 @@ def list_channels(
     return list(db.scalars(statement).all()), int(db.scalar(count_statement) or 0)
 
 
-def create_channel(db: Session, payload: ChannelCreate) -> Channel:
+def create_channel(db: Session, payload: ChannelCreate, owner_id: int | None = None) -> Channel:
     """Create a group channel with a unique slug."""
     if db.scalar(select(Channel.id).where(Channel.slug == payload.slug)) is not None:
         raise ConflictError(f"频道 slug {payload.slug} 已被占用")
-    channel = Channel(**payload.model_dump(), channel_type="group")
+    channel = Channel(**payload.model_dump(), channel_type="group", owner_id=owner_id)
     db.add(channel)
     try:
         db.commit()
@@ -123,6 +128,7 @@ def get_or_create_dm(db: Session, agent_id: int) -> Channel:
         topic="1v1 私聊",
         channel_type="dm",
         dm_agent_id=agent.id,
+        owner_id=agent.owner_id,
     )
     db.add(channel)
     try:
@@ -145,6 +151,8 @@ def add_member(db: Session, channel_id: int, agent_id: int, auto_reply: bool = T
     """Add an active agent to a channel; DM membership is fixed to its target."""
     channel = get_channel(db, channel_id)
     agent = agent_service.get_agent(db, agent_id)
+    if channel.owner_id != agent.owner_id:
+        raise NotFoundError("Agen tidak ditemukan")
     if channel.channel_type == "dm" and channel.dm_agent_id != agent.id:
         raise ConflictError("私聊频道只能包含目标智能体")
     if db.scalar(

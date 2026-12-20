@@ -52,7 +52,7 @@ def test_register_password_mismatch_rejected(client):
     assert response.status_code == 422
 
 
-def test_member_cannot_access_admin_workspace(client):
+def test_member_gets_own_empty_workspace_not_admin(client):
     payload = _payload()
     registered = client.post("/api/auth/register", json=payload)
     assert registered.status_code == 201, registered.text
@@ -63,6 +63,10 @@ def test_member_cannot_access_admin_workspace(client):
     assert me.status_code == 200
     assert me.json()["data"]["role"] == "member"
 
-    for path in ("/api/agents", "/api/channels", "/api/tasks", "/api/settings", "/api/overview"):
-        response = client.get(path, headers=headers)
-        assert response.status_code == 403, (path, response.text)
+    # Member workspace is own and empty; admin settings stay closed.
+    assert client.get("/api/agents", headers=headers).json()["data"]["total"] == 0
+    channels = client.get("/api/channels", headers=headers).json()["data"]["items"]
+    assert len(channels) == 1 and channels[0]["name"] == "#general"
+    assert client.get("/api/tasks", headers=headers).json()["data"]["total"] == 0
+    assert client.get("/api/overview", headers=headers).status_code == 200
+    assert client.get("/api/settings", headers=headers).status_code == 403

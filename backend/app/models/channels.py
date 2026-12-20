@@ -17,6 +17,7 @@ class Channel(IdMixin, CreatedAtMixin, Base):
         CheckConstraint("channel_type IN ('group', 'dm')", name="ck_channels_type"),
     )
 
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
     slug: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     topic: Mapped[str] = mapped_column(Text, default="", nullable=False)

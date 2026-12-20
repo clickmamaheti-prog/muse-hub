@@ -7,7 +7,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import ContextItem, Message, Task
+from app.models import Channel, ContextItem, Message, Task
 from app.models.base import utcnow
 from app.schemas.context import ContextPinCreate
 from app.services import channel_service
@@ -241,7 +241,7 @@ def get_context(db: Session, channel_id: int, thread_id: int | None = None) -> d
         "tier1": _tier1(db, channel_id),
         "tier2": _tier2(db, channel_id),
         "tier3": _tier3(db, channel_id, thread_id, settings.context_window_messages),
-        "personal_memory": personal_memory_service.list_memories(db),
+        "personal_memory": personal_memory_service.list_memories(db, owner_id=getattr(db.get(Channel, channel_id), "owner_id", None)),
     }
 
 

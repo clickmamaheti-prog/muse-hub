@@ -6,6 +6,8 @@ import { channelApi } from '@/api/channels'
 import { interactionApi } from '@/api/interactions'
 import { taskApi } from '@/api/tasks'
 import { useWsStore, type WsChannelEvent } from '@/stores/ws'
+import { useAuthStore } from '@/stores/auth'
+import { clearAgentAvatarCache } from '@/composables/useAgentAvatars'
 import type {
   AgentOut,
   ChannelOut,
@@ -91,6 +93,15 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (chRes.status === 'fulfilled') channels.value = chRes.value.items
     if (agRes.status === 'fulfilled') agents.value = agRes.value.items
     if (interRes.status === 'fulfilled') interactions.value = interRes.value.items
+    if ([chRes, agRes, interRes].some((r) => r.status === 'rejected')) {
+      pushToast('Workspace gagal dimuat. Coba muat ulang halaman.', 'error')
+    }
+    if (activeChannelId.value && !channels.value.some((c) => c.id === activeChannelId.value)) {
+      activeChannelId.value = null
+      messages.value = []
+      tasks.value = []
+      contextBundle.value = null
+    }
     useWsStore().syncSubscriptions(channels.value.map((c) => c.id))
     if (!activeChannelId.value && channels.value.length > 0) {
       const general = channels.value.find((c) => c.slug === 'general') || channels.value[0]
@@ -102,6 +113,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
 
   async function loadMuseNativeTasks(channelId?: number) {
+    if (!useAuthStore().isAdmin) { museNativeTasks.value = []; return }
     const cid = channelId ?? activeChannelId.value ?? undefined
     museNativeLoading.value = true
     try {
@@ -278,6 +290,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
   }
 
+  function reset() {
+    teardownRealtime()
+    channels.value = []; agents.value = []; activeChannelId.value = null
+    messages.value = []; tasks.value = []; museNativeTasks.value = []
+    interactions.value = []; contextBundle.value = null
+    unreadByChannel.value = {}; lastPreviewByChannel.value = {}
+    latestHandshakedAgentId.value = null; initialLoading.value = true
+    useWsStore().syncSubscriptions([])
+    clearAgentAvatarCache()
+  }
+
   function teardownRealtime() {
     if (unsubWs) {
       unsubWs()
@@ -295,6 +318,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     tasks, museNativeTasks, museNativeLoading, interactions, contextBundle, unreadByChannel, lastPreviewByChannel,
     toasts, latestHandshakedAgentId, pendingInteractions, totalUnread, onlineAgentCount, pushToast, refreshAll,
     loadActiveChannelData, loadOlderMessages, loadMuseNativeTasks, selectChannel, openDmWithAgent, bindRealtime,
-    teardownRealtime,
+    teardownRealtime, reset,
   }
 })

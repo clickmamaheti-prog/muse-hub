@@ -11,6 +11,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionLocal
+from app.services.ownership import owner_condition
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.models import (
     Agent, AgentRun, AgentRunStep, Channel, ChannelMember, Message, Task, TaskEvent, User,
@@ -186,7 +187,9 @@ def record_event(
 
 
 def _ensure_member(db: Session, channel: Channel, agent: Agent) -> None:
-    """Ensure the assignee belongs to the task channel."""
+    """Ensure the assignee belongs to the task channel and same owner."""
+    if channel.owner_id != agent.owner_id:
+        raise NotFoundError("Agen tidak ditemukan")
     if channel.channel_type == "dm" and channel.dm_agent_id != agent.id:
         raise ConflictError("私聊任务只能指派给该私聊的目标智能体")
     existing = db.scalar(
@@ -281,6 +284,8 @@ def create_task(
         runs = list(db.scalars(select(AgentRun).where(AgentRun.task_id == existing.id)).all())
         return existing, card, runs, False
     channel = channel_service.get_channel(db, payload.channel_id)
+    if channel.owner_id is not None and channel.owner_id != creator.id:
+        raise NotFoundError("Kanal tidak ditemukan")
     assignee = agent_service.get_agent(db, payload.assignee_agent_id) if payload.assignee_agent_id else None
     if assignee is not None:
         _ensure_member(db, channel, assignee)
@@ -311,6 +316,7 @@ def create_task(
 def _build_task(payload: TaskCreate, creator: User, assignee: Agent | None) -> Task:
     """Build a task row from a validated create payload."""
     return Task(
+        owner_id=creator.id,
         channel_id=payload.channel_id,
         title=payload.title,
         instruction=payload.instruction,
@@ -379,9 +385,12 @@ def list_tasks(
     channel_id: int | None = None,
     status: str | None = None,
     assignee_agent_id: int | None = None,
+    owner_id: int | None = None,
 ) -> tuple[list[Task], int]:
     """Return one page of tasks with board filters."""
     conditions = []
+    if owner_id is not None:
+        conditions.append(owner_condition(db, Task.owner_id, owner_id))
     if channel_id is not None:
         conditions.append(Task.channel_id == channel_id)
     if status:

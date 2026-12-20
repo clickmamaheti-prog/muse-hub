@@ -28,14 +28,14 @@ def _row_to_dict(row) -> dict:
     }
 
 
-def _insert(db: Session, name: str, description: str, icon: str, builtin: bool, steps: list, created_by: str) -> int:
+def _insert(db: Session, name: str, description: str, icon: str, builtin: bool, steps: list, created_by: str, owner_id: int | None = None) -> int:
     """Insert one playbook row and return its id."""
     result = db.execute(text(
-        "INSERT INTO playbooks (name, description, icon, builtin, steps_json, created_by, created_at) "
-        "VALUES (:name, :description, :icon, :builtin, :steps, :created_by, :created_at)"
+        "INSERT INTO playbooks (name, description, icon, builtin, steps_json, created_by, created_at, owner_id) "
+        "VALUES (:name, :description, :icon, :builtin, :steps, :created_by, :created_at, :owner_id)"
     ), {
         "name": name, "description": description, "icon": icon, "builtin": int(builtin),
-        "steps": json.dumps(steps, ensure_ascii=False), "created_by": created_by, "created_at": utcnow().isoformat(),
+        "steps": json.dumps(steps, ensure_ascii=False), "created_by": created_by, "created_at": utcnow().isoformat(), "owner_id": owner_id,
     })
     db.commit()
     return int(result.lastrowid or 0)
@@ -58,34 +58,39 @@ def ensure_builtin_playbooks(db: Session) -> None:
             db.commit()
 
 
-def list_playbooks(db: Session) -> list[dict]:
-    """Return built-ins first, then custom playbooks."""
+def list_playbooks(db: Session, owner_id: int | None = None) -> list[dict]:
+    """Return built-ins first, then custom playbooks visible to the owner."""
     ensure_builtin_playbooks(db)
-    rows = db.execute(text("SELECT * FROM playbooks ORDER BY builtin DESC, id ASC")).mappings().all()
+    if owner_id is None:
+        rows = db.execute(text("SELECT * FROM playbooks ORDER BY builtin DESC, id ASC")).mappings().all()
+    else:
+        rows = db.execute(text(
+            "SELECT * FROM playbooks WHERE builtin = 1 OR owner_id = :oid ORDER BY builtin DESC, id ASC"
+        ), {"oid": owner_id}).mappings().all()
     return [_row_to_dict(row) for row in rows]
 
 
-def get_playbook(db: Session, playbook_id: int) -> dict:
+def get_playbook(db: Session, playbook_id: int, owner_id: int | None = None) -> dict:
     """Fetch one playbook or raise a friendly 404."""
     row = db.execute(text("SELECT * FROM playbooks WHERE id = :id"), {"id": playbook_id}).mappings().first()
-    if row is None:
+    if row is None or (owner_id is not None and not row["builtin"] and row["owner_id"] != owner_id):
         raise NotFoundError("协作剧本不存在")
     return _row_to_dict(row)
 
 
-def create_playbook(db: Session, payload: PlaybookCreate, actor: str) -> dict:
+def create_playbook(db: Session, payload: PlaybookCreate, actor: str, owner_id: int | None = None) -> dict:
     """Create a custom playbook with an ordered step list."""
     ensure_builtin_playbooks(db)
     if db.execute(text("SELECT id FROM playbooks WHERE name = :name"), {"name": payload.name}).scalar() is not None:
         raise ConflictError("同名协作剧本已存在")
     steps = [step.model_dump() for step in payload.steps]
-    created_id = _insert(db, payload.name, payload.description, payload.icon, False, steps, actor)
-    return get_playbook(db, created_id)
+    created_id = _insert(db, payload.name, payload.description, payload.icon, False, steps, actor, owner_id)
+    return get_playbook(db, created_id, owner_id)
 
 
-def delete_playbook(db: Session, playbook_id: int) -> None:
+def delete_playbook(db: Session, playbook_id: int, owner_id: int | None = None) -> None:
     """Delete a custom playbook; built-ins are protected."""
-    book = get_playbook(db, playbook_id)
+    book = get_playbook(db, playbook_id, owner_id)
     if book["builtin"]:
         raise ConflictError("内置剧本不可删除")
     db.execute(text("DELETE FROM playbooks WHERE id = :id"), {"id": playbook_id})
@@ -96,8 +101,10 @@ def launch_playbook(
     db: Session, playbook_id: int, payload: PlaybookLaunchIn, creator: User
 ) -> list[tuple[Task, Message, list]]:
     """Create the playbook task chain in order, linking each step to its predecessor."""
-    book = get_playbook(db, playbook_id)
-    channel_service.get_channel(db, payload.channel_id)
+    book = get_playbook(db, playbook_id, creator.id)
+    channel = channel_service.get_channel(db, payload.channel_id)
+    if channel.owner_id is not None and channel.owner_id != creator.id:
+        raise NotFoundError("Kanal tidak ditemukan")
     run_key = secrets.token_hex(6)
     chain: list[tuple[Task, Message, list]] = []
     previous_id: int | None = None

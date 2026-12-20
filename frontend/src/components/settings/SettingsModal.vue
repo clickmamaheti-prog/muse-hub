@@ -9,6 +9,8 @@ import SettingsSecurityTab from './SettingsSecurityTab.vue'
 import SettingsPersonalMemoryTab from './SettingsPersonalMemoryTab.vue'
 import SettingsDisplayTab from './SettingsDisplayTab.vue'
 import { useOverlayLayer } from '@/components/layout/overlayLayer'
+import { useAuthStore } from '@/stores/auth'
+const auth = useAuthStore()
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{
@@ -21,14 +23,17 @@ useOverlayLayer({ isOpen: () => props.open, root: () => dialogRoot.value, dismis
 
 type TabKey = 'network' | 'notify' | 'openai' | 'security' | 'memory' | 'display'
 const tab = ref<TabKey>('network')
-const tabs = computed<Array<{ key: TabKey; label: string; icon: typeof Wifi }>>(() => [
-  { key: 'network', label: i18nText("common.10405"), icon: Wifi },
-  { key: 'notify', label: i18nText("common.10406"), icon: Bell },
-  { key: 'openai', label: i18nText("common.10407"), icon: Terminal },
-  { key: 'security', label: i18nText("common.10408"), icon: KeyRound },
-  { key: 'memory', label: i18nText("common.10409"), icon: Brain },
-  { key: 'display', label: i18nText("common.10402"), icon: Sparkles },
-])
+const tabs = computed<Array<{ key: TabKey; label: string; icon: typeof Wifi }>>(() => {
+  const all: Array<{ key: TabKey; label: string; icon: typeof Wifi }> = [
+    { key: 'network', label: i18nText("common.10405"), icon: Wifi },
+    { key: 'notify', label: i18nText("common.10406"), icon: Bell },
+    { key: 'openai', label: i18nText("common.10407"), icon: Terminal },
+    { key: 'security', label: i18nText("common.10408"), icon: KeyRound },
+    { key: 'memory', label: i18nText("common.10409"), icon: Brain },
+    { key: 'display', label: i18nText("common.10402"), icon: Sparkles },
+  ]
+  return auth.isAdmin ? all : all.filter((t) => ['security', 'memory', 'display'].includes(t.key))
+})
 const testProxy = ref('')
 const savingProxy = ref(false)
 const openaiKeyMask = ref('')
@@ -88,7 +93,7 @@ async function loadSettings() {
     emit('toast', { text: err instanceof ApiError ? err.message : i18nText("common.10420"), tone: 'error' })
   }
 }
-watch(() => props.open, (v) => { if (v) { tab.value = 'network'; loadSettings() } })
+watch(() => props.open, (v) => { if (v) { tab.value = auth.isAdmin ? 'network' : 'display'; if (auth.isAdmin) loadSettings() } })
 </script>
 
 <template>

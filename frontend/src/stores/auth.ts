@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { authApi } from '@/api/auth'
 import { getStoredToken, setStoredToken, setUnauthorizedHandler } from '@/api/client'
 import type { UserOut } from '@/types/muse'
@@ -8,6 +8,8 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string>(getStoredToken())
   const user = ref<UserOut | null>(null)
   const initialized = ref(false)
+  const isAdmin = computed(() => user.value?.role === 'admin')
+  const isMember = computed(() => user.value?.role === 'member')
 
   function logout() {
     token.value = ''
@@ -54,5 +56,5 @@ export const useAuthStore = defineStore('auth', () => {
     setStoredToken(data.access_token)
   }
 
-  return { token, user, initialized, restore, login, register, passwordlessLogin, logout }
+  return { token, user, initialized, isAdmin, isMember, restore, login, register, passwordlessLogin, logout }
 })

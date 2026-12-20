@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.services.ownership import owner_condition
 from app.core.db import SessionLocal
 from app.core.exceptions import AppError, ConflictError, NotFoundError, UnauthorizedError
 from app.core.security import encrypt_secret, generate_agent_token, hash_agent_token
@@ -52,7 +53,7 @@ def _validate_proactive_channel(db: Session, agent: Agent, target: str | None, c
         raise AppError("智能体尚未加入所选群聊")
 
 
-def create_agent(db: Session, payload: AgentCreate) -> tuple[Agent, str]:
+def create_agent(db: Session, payload: AgentCreate, owner_id: int | None = None) -> tuple[Agent, str]:
     """Persist a new agent and return the only plaintext token it will ever see."""
     if db.scalar(select(Agent.id).where(Agent.handle == payload.handle)) is not None:
         raise ConflictError(f"handle @{payload.handle} 已被占用")
@@ -67,6 +68,7 @@ def create_agent(db: Session, payload: AgentCreate) -> tuple[Agent, str]:
     if llm_api_key and llm_api_key.strip():
         data["llm_api_key_enc"] = encrypt_secret(llm_api_key.strip())
     agent = Agent(
+        owner_id=owner_id,
         **data,
         status=_initial_status(payload.transport, bool(muse_cookie)),
         capabilities_json=json.dumps(capabilities, ensure_ascii=False),
@@ -76,7 +78,9 @@ def create_agent(db: Session, payload: AgentCreate) -> tuple[Agent, str]:
     try:
         db.flush()
         if payload.transport in ("hosted", "muse_direct"):
-            general = db.scalar(select(Channel).where(Channel.slug == "general"))
+            general = db.scalar(select(Channel).where(
+                Channel.owner_id == owner_id, Channel.channel_type == "group"
+            ).order_by(Channel.id.asc()))
             if general is not None:
                 db.add(ChannelMember(channel_id=general.id, agent_id=agent.id, auto_reply=True))
         db.flush()
@@ -95,9 +99,12 @@ def list_agents(
     page_size: int,
     status: str | None = None,
     transport: str | None = None,
+    owner_id: int | None = None,
 ) -> tuple[list[Agent], int]:
     """Return one page of agents plus the filtered total."""
     conditions = []
+    if owner_id is not None:
+        conditions.append(owner_condition(db, Agent.owner_id, owner_id))
     if status:
         conditions.append(Agent.status == status)
     if transport:

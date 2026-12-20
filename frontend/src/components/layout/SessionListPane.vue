@@ -210,6 +210,14 @@ function avatarTone(seed: number): string {
     <div ref="listRef" class="flex-1 overflow-y-auto feishu-scroll px-2 py-2 space-y-0.5">
       <SkeletonList v-if="loading" :rows="9" />
       <template v-else>
+      <div v-if="channels.length === 0 && agents.length === 0" class="px-4 py-10 text-center">
+        <p class="text-[14px] font-semibold text-[#111113]">Workspace kamu masih kosong</p>
+        <p class="mt-1 text-[12px] leading-relaxed text-[#8A8A93]">Buat agen pertamamu atau buat grup untuk mulai bekerja. Data di sini hanya milik akunmu.</p>
+        <div class="mt-4 flex flex-col gap-2">
+          <button class="min-h-[42px] rounded-xl bg-[#18181B] text-white text-[13px] font-medium pressable" @click="emit('openAddAgent')">Tambah agen</button>
+          <button class="min-h-[42px] rounded-xl border border-[#E4E4E8] text-[13px] font-medium pressable" @click="emit('openCreateChannel')">Buat grup</button>
+        </div>
+      </div>
       <template v-if="filterTab === 'all' || filterTab === 'group'">
         <button
           v-for="ch in groupPager.items.value"

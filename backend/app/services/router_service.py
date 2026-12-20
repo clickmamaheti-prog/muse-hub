@@ -45,11 +45,14 @@ def parse_mentions(content: str) -> list[str]:
 def _active_pairs(db: Session, channel_id: int, auto_only: bool = False) -> list[tuple[Agent, ChannelMember]]:
     """Return active channel members, optionally restricted to auto_reply."""
     excluded = ("pending_handshake", "offline", "auth_expired") if auto_only else ("pending_handshake", "offline")
+    from app.models import Channel as _Channel
+    _channel = db.get(_Channel, channel_id)
     statement = (
         select(Agent, ChannelMember)
         .join(ChannelMember, ChannelMember.agent_id == Agent.id)
         .where(
             ChannelMember.channel_id == channel_id,
+            Agent.owner_id == (_channel.owner_id if _channel else None),
             Agent.status.not_in(excluded),
         )
         .order_by(ChannelMember.id.asc())

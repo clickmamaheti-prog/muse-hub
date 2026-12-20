@@ -16,7 +16,9 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.exceptions import AppError, NotFoundError
 from app.realtime.hub import manager
-from app.routes.deps import bearer_scheme, require_admin
+from app.core.exceptions import ForbiddenError
+from app.routes.deps import bearer_scheme, get_current_user, require_admin
+from app.services.ownership import owned_agent
 from app.schemas.agent import (
     AgentCreate,
     AgentCreated,
@@ -48,8 +50,37 @@ from app.services import (
 router = APIRouter(
     prefix="/api/agents",
     tags=["agents"],
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(get_current_user)],
 )
+
+
+def _member_agent_guard(user: User, payload) -> None:
+    """Member agents: no Muse direct credentials, no YOLO, own LLM key only."""
+    if user.role == "admin":
+        return
+    import ipaddress
+    from urllib.parse import urlsplit
+    transport = getattr(payload, "transport", None)
+    if transport == "muse_direct":
+        raise ForbiddenError("Transport Muse direct hanya untuk admin")
+    for field in ("muse_cookie", "muse_proxy_url", "muse_session_id"):
+        if getattr(payload, field, None):
+            raise ForbiddenError("Kredensial Muse direct hanya untuk admin")
+    if getattr(payload, "approval_policy", None) == "yolo":
+        raise ForbiddenError("Kebijakan persetujuan YOLO hanya untuk admin")
+    base_url = getattr(payload, "llm_base_url", None)
+    if transport == "hosted" and not (base_url and getattr(payload, "llm_api_key", None)):
+        raise ForbiddenError("Agen hosted member wajib LLM Base URL dan API key sendiri")
+    if base_url:
+        parts = urlsplit(base_url)
+        host = (parts.hostname or "").lower()
+        if parts.scheme != "https" or not host or host == "localhost" or host.endswith(".local"):
+            raise ForbiddenError("LLM Base URL member wajib HTTPS publik")
+        try:
+            if ipaddress.ip_address(host).is_private or ipaddress.ip_address(host).is_loopback:
+                raise ForbiddenError("LLM Base URL member wajib HTTPS publik")
+        except ValueError:
+            pass
 
 
 @router.get("", response_model=Data[Page[AgentOut]])
@@ -59,17 +90,19 @@ def list_agents(
     status: AgentStatus | None = Query(default=None),
     transport: Transport | None = Query(default=None),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """List agents with pagination and optional runtime filters."""
-    agents, total = agent_service.list_agents(db, page, page_size, status, transport)
+    agents, total = agent_service.list_agents(db, page, page_size, status, transport, owner_id=user.id)
     items = [AgentOut.model_validate(agent) for agent in agents]
     return {"data": {"items": items, "total": total, "page": page, "page_size": page_size}}
 
 
 @router.post("", response_model=Data[AgentCreated], status_code=201)
-def create_agent(payload: AgentCreate, db: Session = Depends(get_db)) -> dict:
+def create_agent(payload: AgentCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Create an agent; the plaintext token is returned exactly once."""
-    agent, token = agent_service.create_agent(db, payload)
+    _member_agent_guard(user, payload)
+    agent, token = agent_service.create_agent(db, payload, owner_id=user.id)
     created = AgentCreated(
         **AgentOut.model_validate(agent).model_dump(),
         agent_token=token,
@@ -79,14 +112,14 @@ def create_agent(payload: AgentCreate, db: Session = Depends(get_db)) -> dict:
     return {"data": created}
 
 
-@router.post("/test-llm", response_model=Data[LlmTestOut])
+@router.post("/test-llm", response_model=Data[LlmTestOut], dependencies=[Depends(require_admin)])
 async def test_llm(payload: LlmTestRequest, db: Session = Depends(get_db)) -> dict:
     """Probe an OpenAI-compatible endpoint using a typed or stored key."""
     result = await llm_connectivity_service.test_llm_connection(db, payload)
     return {"data": result}
 
 
-@router.post("/sync-user-profile", response_model=Data[dict])
+@router.post("/sync-user-profile", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def sync_user_profile(payload: UserProfileSyncRequest, db: Session = Depends(get_db)) -> dict:
     """Broadcast USER.md or AGENTS.md to selected or all logged-in direct Muse agents."""
     return {"data": workspace_service.sync_user_profile(
@@ -95,7 +128,7 @@ def sync_user_profile(payload: UserProfileSyncRequest, db: Session = Depends(get
     )}
 
 
-@router.get("/{agent_id}/workspace-files", response_model=Data[dict])
+@router.get("/{agent_id}/workspace-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def read_workspace_files(agent_id: int, db: Session = Depends(get_db)) -> dict:
     """Read the five whitelisted persona files for one agent."""
     agent = workspace_service.get_direct_agent(db, agent_id)
@@ -108,7 +141,7 @@ def read_workspace_files(agent_id: int, db: Session = Depends(get_db)) -> dict:
     return {"data": {"agent_id": agent.id, "files": files}}
 
 
-@router.put("/{agent_id}/workspace-files", response_model=Data[dict])
+@router.put("/{agent_id}/workspace-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def write_workspace_files(agent_id: int, payload: WorkspaceFilesUpdate,
                           db: Session = Depends(get_db)) -> dict:
     """Write whitelisted persona files and refresh the system prompt."""
@@ -123,7 +156,7 @@ def write_workspace_files(agent_id: int, payload: WorkspaceFilesUpdate,
     return {"data": {"agent_id": agent.id, "files": files}}
 
 
-@router.post("/{agent_id}/burn-persona", response_model=Data[dict])
+@router.post("/{agent_id}/burn-persona", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def burn_persona(agent_id: int, payload: BurnPersonaRequest, db: Session = Depends(get_db)) -> dict:
     """Write SOUL.md, IDENTITY.md and AGENTS.md into the Muse VM and enable slim chat prompts."""
     agent = workspace_service.get_direct_agent(db, agent_id)
@@ -140,7 +173,7 @@ def burn_persona(agent_id: int, payload: BurnPersonaRequest, db: Session = Depen
     return {"data": result}
 
 
-@router.get("/{agent_id}/meta-sessions", response_model=Data[dict])
+@router.get("/{agent_id}/meta-sessions", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def list_meta_sessions(agent_id: int, db: Session = Depends(get_db)) -> dict:
     """List official Meta Muse chat sessions so users can attach an existing thread."""
     agent = workspace_service.get_direct_agent(db, agent_id)
@@ -151,13 +184,13 @@ def list_meta_sessions(agent_id: int, db: Session = Depends(get_db)) -> dict:
     return {"data": {"agent_id": agent.id, "sessions": sessions}}
 
 
-@router.get("/{agent_id}/muse-quota", response_model=Data[AgentMuseQuota])
+@router.get("/{agent_id}/muse-quota", response_model=Data[AgentMuseQuota], dependencies=[Depends(require_admin)])
 def get_muse_quota(agent_id: int, db: Session = Depends(get_db)) -> dict:
     """Return the account's plan, weekly usage and top-up token balance."""
     return {"data": AgentMuseQuota(**agent_service.get_muse_quota(db, agent_id))}
 
 
-@router.get("/muse-quotas", response_model=Data[list[AgentMuseQuotaRow]])
+@router.get("/muse-quotas", response_model=Data[list[AgentMuseQuotaRow]], dependencies=[Depends(require_admin)])
 def list_muse_quotas(db: Session = Depends(get_db)) -> dict:
     """Return a fleet-wide allowance snapshot, including per-account failures."""
     return {"data": [AgentMuseQuotaRow(**row) for row in agent_service.get_muse_quotas(db)]}
@@ -220,25 +253,25 @@ async def failover_tasks(
     )}
 
 
-@router.get("/muse-invites", response_model=Data[list[AgentMuseInviteRow]])
+@router.get("/muse-invites", response_model=Data[list[AgentMuseInviteRow]], dependencies=[Depends(require_admin)])
 def list_muse_invites(db: Session = Depends(get_db)) -> dict:
     """Return every direct Muse account's native invite code and usage."""
     return {"data": [AgentMuseInviteRow(**row) for row in agent_service.get_muse_invites(db)]}
 
 
-@router.get("/{agent_id}/muse-invite", response_model=Data[AgentMuseInvite])
+@router.get("/{agent_id}/muse-invite", response_model=Data[AgentMuseInvite], dependencies=[Depends(require_admin)])
 def get_muse_invite(agent_id: int, db: Session = Depends(get_db)) -> dict:
     """Return one account's native Muse invite code and share copy."""
     return {"data": AgentMuseInvite(**agent_service.get_muse_invite(db, agent_id))}
 
 
-@router.post("/{agent_id}/muse-invite/generate", response_model=Data[AgentMuseInvite])
+@router.post("/{agent_id}/muse-invite/generate", response_model=Data[AgentMuseInvite], dependencies=[Depends(require_admin)])
 def generate_muse_invite(agent_id: int, db: Session = Depends(get_db)) -> dict:
     """Ask Muse to generate the native invite code for one account."""
     return {"data": AgentMuseInvite(**agent_service.get_muse_invite(db, agent_id, generate=True))}
 
 
-@router.get("/{agent_id}/vm-files", response_model=Data[dict])
+@router.get("/{agent_id}/vm-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def list_vm_files(agent_id: int, subdir: str = Query(default="your_files"),
                   db: Session = Depends(get_db)) -> dict:
     """List files in one validated VM subdirectory."""
@@ -250,7 +283,7 @@ def list_vm_files(agent_id: int, subdir: str = Query(default="your_files"),
 MAX_VM_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
-@router.post("/{agent_id}/vm-files/upload", response_model=Data[dict])
+@router.post("/{agent_id}/vm-files/upload", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def upload_vm_file(
     agent_id: int,
     file: UploadFile = File(...),
@@ -267,7 +300,7 @@ def upload_vm_file(
     return {"data": result}
 
 
-@router.delete("/{agent_id}/vm-files", response_model=Data[dict])
+@router.delete("/{agent_id}/vm-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def delete_vm_file(
     agent_id: int,
     path: str = Query(min_length=1, max_length=512),
@@ -307,7 +340,7 @@ async def _collect_health(agents: list[SimpleNamespace], auto_refresh: bool) -> 
     return list(rows)
 
 
-@router.post("/health-check", response_model=Data[dict])
+@router.post("/health-check", response_model=Data[dict], dependencies=[Depends(require_admin)])
 async def health_check(
     payload: AgentHealthCheckRequest | None = None,
     db: Session = Depends(get_db),
@@ -324,20 +357,22 @@ async def health_check(
 
 
 @router.get("/{agent_id}", response_model=Data[AgentOut])
-def get_agent(agent_id: int, db: Session = Depends(get_db)) -> dict:
+def get_agent(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return a single agent's public profile."""
-    agent = agent_service.get_agent(db, agent_id)
+    agent = owned_agent(db, user, agent_id)
     return {"data": AgentOut.model_validate(agent)}
 
 
 @router.patch("/{agent_id}", response_model=Data[AgentOut])
-def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_db)) -> dict:
+def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Update role, prompt, model, capabilities or display name."""
+    owned_agent(db, user, agent_id)
+    _member_agent_guard(user, payload)
     agent = agent_service.update_agent(db, agent_id, payload)
     return {"data": AgentOut.model_validate(agent)}
 
 
-@router.put("/{agent_id}/muse-credentials", response_model=Data[AgentOut])
+@router.put("/{agent_id}/muse-credentials", response_model=Data[AgentOut], dependencies=[Depends(require_admin)])
 def update_muse_credentials(
     agent_id: int,
     payload: AgentMuseCredentials,
@@ -348,7 +383,7 @@ def update_muse_credentials(
     return {"data": AgentOut.model_validate(agent)}
 
 
-@router.get("/{agent_id}/prompt-preview", response_model=Data[dict])
+@router.get("/{agent_id}/prompt-preview", response_model=Data[dict], dependencies=[Depends(require_admin)])
 def prompt_preview(
     agent_id: int,
     channel_id: int | None = Query(default=None, gt=0),
@@ -362,8 +397,9 @@ def prompt_preview(
 
 
 @router.post("/{agent_id}/rotate-token", response_model=Data[AgentTokenOut])
-def rotate_token(agent_id: int, db: Session = Depends(get_db)) -> dict:
+def rotate_token(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Rotate an agent token; only the new plaintext token is returned."""
+    owned_agent(db, user, agent_id)
     agent, token = agent_service.rotate_agent_token(db, agent_id)
     return {
         "data": AgentTokenOut(
@@ -375,8 +411,9 @@ def rotate_token(agent_id: int, db: Session = Depends(get_db)) -> dict:
 
 
 @router.delete("/{agent_id}", response_model=Data[DeletedOut])
-def delete_agent(agent_id: int, db: Session = Depends(get_db)) -> dict:
+def delete_agent(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Delete an agent and its channel memberships."""
+    owned_agent(db, user, agent_id)
     agent_service.delete_agent(db, agent_id)
     return {"data": DeletedOut(id=agent_id)}
 
@@ -421,7 +458,7 @@ def download_vm_file(
     """Stream a validated VM file with HTTP Range and inline media preview."""
     from app.routes.media import _media_user
 
-    _media_user(token, credentials, db, ticket=ticket)
+    _media_user(token, credentials, db, ticket=ticket, admin_only=True)
     data, filename = workspace_service.download_vm_file(db, agent_id, path)
     media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     encoded = quote(filename)

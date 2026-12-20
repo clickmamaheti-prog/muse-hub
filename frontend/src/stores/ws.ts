@@ -62,10 +62,15 @@ export const useWsStore = defineStore('ws', () => {
   }
 
   function syncSubscriptions(channelIds: number[]) {
-    for (const id of channelIds) {
-      if (!subscribedChannels.has(id)) {
-        subscribe(id)
+    const wanted = new Set(channelIds)
+    for (const id of [...subscribedChannels]) {
+      if (!wanted.has(id)) {
+        subscribedChannels.delete(id)
+        sendFrame({ type: 'unsubscribe', channel_id: id })
       }
+    }
+    for (const id of channelIds) {
+      if (!subscribedChannels.has(id)) subscribe(id)
     }
   }
 

@@ -19,7 +19,7 @@ def test_passwordless_login_disabled_returns_403(client, monkeypatch):
     monkeypatch.setattr(settings, "enable_passwordless_login", False)
     response = client.post("/api/auth/passwordless-login")
     assert response.status_code == 403
-    assert response.json()["detail"] == "免密登录未开启"
+    assert response.json()["detail"] == "Masuk tanpa kata sandi tidak aktif"
 
 
 def test_passwordless_login_issues_admin_token_when_enabled(client, monkeypatch):

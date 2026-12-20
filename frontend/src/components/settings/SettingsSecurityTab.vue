@@ -5,6 +5,8 @@ import { Gauge, KeyRound } from 'lucide-vue-next'
 import { authApi } from '@/api/auth'
 import { settingsApi } from '@/api/settings'
 import { ApiError } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
+const auth = useAuthStore()
 
 const emit = defineEmits<{ (e: 'toast', payload: { text: string; tone: 'info' | 'success' | 'error' }): void }>()
 const oldPwd = ref('')
@@ -43,6 +45,7 @@ async function changePassword() {
 }
 
 async function loadThreshold() {
+  if (!auth.isAdmin) return
   loadingThreshold.value = true
   try {
     const settings = await settingsApi.get()
@@ -92,7 +95,7 @@ onMounted(loadThreshold)
       <div class="flex justify-end pt-1"><button type="submit" :disabled="saving" class="min-h-[40px] px-3.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] disabled:opacity-50 text-white font-medium">{{ saving ? $t('settings.0024') : $t('settings.0025') }}</button></div>
     </form>
 
-    <form class="p-4 rounded-xl border border-[#EAEAEF] bg-[#FAFAFB] space-y-2.5 text-xs" @submit.prevent="saveThreshold">
+    <form v-if="auth.isAdmin" class="p-4 rounded-xl border border-[#EAEAEF] bg-[#FAFAFB] space-y-2.5 text-xs" @submit.prevent="saveThreshold">
       <div class="flex items-center gap-1.5 font-semibold text-[13px] text-[#111113]"><Gauge class="w-4 h-4 text-[#52525B]" />{{ $t('settings.0026') }}</div>
       <p class="text-[11px] leading-5 text-[#52525B]">{{ $t('settings.0027') }}</p>
       <div class="flex items-center gap-2">

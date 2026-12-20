@@ -71,8 +71,17 @@ def _add_step(db, run_id: int, kind: str, detail: dict) -> None:
 
 
 def _resolve_llm_config(agent: Agent) -> tuple[str, str]:
-    """Resolve one agent's endpoint and key with legacy settings fallback."""
-    base_url = (getattr(agent, "llm_base_url", None) or settings.wb2api_base_url or "").strip().rstrip("/")
+    """Resolve endpoint/key; member agents must bring their own, never admin quota."""
+    from app.models import User as _User
+    from app.core.db import SessionLocal as _SL
+    _is_member_agent = False
+    if getattr(agent, "owner_id", None) is not None:
+        with _SL() as _db:
+            _owner = _db.get(_User, agent.owner_id)
+            _is_member_agent = _owner is not None and _owner.role != "admin"
+    if _is_member_agent and not (getattr(agent, "llm_base_url", None) and getattr(agent, "llm_api_key_enc", None)):
+        raise ValueError("Agen member wajib memakai LLM Base URL dan API key sendiri")
+    base_url = (getattr(agent, "llm_base_url", None) or ("" if _is_member_agent else settings.wb2api_base_url) or "").strip().rstrip("/")
     if not base_url:
         raise ValueError("未配置 API Base URL")
     if not base_url.endswith("/chat/completions"):

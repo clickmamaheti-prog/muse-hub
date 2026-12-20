@@ -25,11 +25,19 @@ def ensure_default_admin(db: Session) -> None:
 
 
 def ensure_general_channel(db: Session) -> None:
-    """Create the default #general channel when it does not exist yet."""
+    """Create the admin #general channel and backfill legacy ownership."""
+    admin = db.scalar(select(User).where(User.role == "admin").order_by(User.id.asc()))
+    if admin is not None:
+        from sqlalchemy import text as _text
+        for table in ("agents", "channels", "tasks", "personal_memories", "scheduled_jobs"):
+            db.execute(_text(f"UPDATE {table} SET owner_id = :aid WHERE owner_id IS NULL"), {"aid": admin.id})
+        db.execute(_text("UPDATE playbooks SET owner_id = :aid WHERE owner_id IS NULL AND builtin = 0"), {"aid": admin.id})
+        db.commit()
     existing = db.scalar(select(Channel.id).where(Channel.slug == "general"))
     if existing is not None:
         return
-    db.add(Channel(slug="general", name="#general", topic="默认频道"))
+    db.add(Channel(slug="general", name="#general", topic="Kanal utama",
+                   owner_id=admin.id if admin is not None else None))
     db.commit()
 
 

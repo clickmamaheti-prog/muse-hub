@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models import RolePreset
-from app.routes.deps import require_admin
+from app.routes.deps import get_current_user, require_admin
 from app.schemas.common import Data, DeletedOut, Page
 from app.schemas.role_preset import RolePresetCreate, RolePresetOut, RolePresetUpdate
 
-router = APIRouter(prefix="/api/role-presets", tags=["role-presets"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api/role-presets", tags=["role-presets"], dependencies=[Depends(get_current_user)])
 
 
 def _get_preset(db: Session, preset_id: int) -> RolePreset:
@@ -44,7 +44,7 @@ def list_presets(
     return {"data": {"items": items, "total": total, "page": page, "page_size": page_size}}
 
 
-@router.post("", response_model=Data[RolePresetOut], status_code=201)
+@router.post("", response_model=Data[RolePresetOut], status_code=201, dependencies=[Depends(require_admin)])
 def create_preset(payload: RolePresetCreate, db: Session = Depends(get_db)) -> dict:
     """Create a role card."""
     _ensure_key_free(db, payload.key)
@@ -59,7 +59,7 @@ def create_preset(payload: RolePresetCreate, db: Session = Depends(get_db)) -> d
     return {"data": RolePresetOut.model_validate(preset)}
 
 
-@router.put("/{preset_id}", response_model=Data[RolePresetOut])
+@router.put("/{preset_id}", response_model=Data[RolePresetOut], dependencies=[Depends(require_admin)])
 def update_preset(preset_id: int, payload: RolePresetUpdate, db: Session = Depends(get_db)) -> dict:
     """Patch a role card."""
     preset = _get_preset(db, preset_id)
@@ -75,7 +75,7 @@ def update_preset(preset_id: int, payload: RolePresetUpdate, db: Session = Depen
     return {"data": RolePresetOut.model_validate(preset)}
 
 
-@router.delete("/{preset_id}", response_model=Data[DeletedOut])
+@router.delete("/{preset_id}", response_model=Data[DeletedOut], dependencies=[Depends(require_admin)])
 def delete_preset(preset_id: int, db: Session = Depends(get_db)) -> dict:
     """Delete a role card."""
     db.delete(_get_preset(db, preset_id))

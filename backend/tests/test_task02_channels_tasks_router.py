@@ -492,7 +492,7 @@ def test_websocket_rejects_missing_token(client):
     assert error.value.code == 4401
 
 
-def test_member_cannot_access_admin_channel_or_task_routes(client, admin_headers):
+def test_member_channel_and_task_routes_are_scoped(client, admin_headers):
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.username == "task02-member"))
         if user is None:
@@ -503,8 +503,9 @@ def test_member_cannot_access_admin_channel_or_task_routes(client, admin_headers
     )
     token = assert_envelope(login)["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
-    assert client.get("/api/channels", headers=headers).status_code == 403
-    assert client.get("/api/tasks", headers=headers).status_code == 403
+    member_channels = client.get("/api/channels", headers=headers).json()["data"]["items"]
+    assert all(channel["slug"] != "general" for channel in member_channels)
+    assert client.get("/api/tasks", headers=headers).status_code == 200
     anonymous = client.get("/api/channels")
     assert anonymous.status_code == 401 and isinstance(assert_envelope(anonymous), str)
 
@@ -567,9 +568,13 @@ def test_human_mentions_are_not_blocked_by_agent_cooldown(client, admin_headers,
         assert len(runs) == 2
 
 
-def test_member_websocket_is_rejected_with_4403(client):
+def test_member_websocket_cannot_subscribe_admin_channel(client, admin_headers):
     token = _member_headers(client)["Authorization"].split(" ", 1)[1]
-    with pytest.raises(WebSocketDisconnect) as error:
-        with client.websocket_connect(f"/api/ws?token={token}"):
-            pass
-    assert error.value.code == 4403
+    general = next(
+        channel for channel in client.get("/api/channels", headers=admin_headers).json()["data"]["items"]
+        if channel["slug"] == "general"
+    )
+    with client.websocket_connect(f"/api/ws?token={token}") as websocket:
+        websocket.send_json({"type": "subscribe", "channel_id": general["id"]})
+        frame = websocket.receive_json()
+        assert frame["type"] == "error"

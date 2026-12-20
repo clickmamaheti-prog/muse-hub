@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import SessionLocal
+from app.services.ownership import owner_condition
 from app.core.exceptions import AppError, NotFoundError
 from app.models import Agent, AgentRun, ChannelMember, Message, ScheduledJob
 from app.models.base import utcnow
@@ -127,16 +128,21 @@ def _destination_channel(db: Session, job: ScheduledJob):
     return channel_service.get_channel(db, job.channel_id)
 
 
-def create_job(db: Session, payload) -> dict:
+def create_job(db: Session, payload, owner_id: int | None = None) -> dict:
     """Create a scheduled job and compute its first due time."""
-    channel_service.get_channel(db, payload.channel_id)
-    if payload.target_agent_id is not None and db.get(Agent, payload.target_agent_id) is None:
-        raise NotFoundError("目标智能体不存在")
+    channel = channel_service.get_channel(db, payload.channel_id)
+    if owner_id is not None and channel.owner_id != owner_id:
+        raise NotFoundError("Kanal tidak ditemukan")
+    if payload.target_agent_id is not None:
+        target = db.get(Agent, payload.target_agent_id)
+        if target is None or (owner_id is not None and target.owner_id != owner_id):
+            raise NotFoundError("Agen tidak ditemukan")
     now = utcnow()
     run_at = _as_utc(payload.run_at)
     if payload.delay_seconds is not None:
         run_at = now + timedelta(seconds=payload.delay_seconds)
     job = ScheduledJob(
+        owner_id=owner_id if owner_id is not None else channel.owner_id,
         channel_id=payload.channel_id, target_agent_id=payload.target_agent_id,
         destination_type=payload.destination_type, destination_channel_id=payload.destination_channel_id,
         title=payload.title, prompt=payload.prompt, schedule_type=payload.schedule_type,
@@ -153,18 +159,28 @@ def create_job(db: Session, payload) -> dict:
     return job_to_dict(job)
 
 
-def update_job(db: Session, job_id: int, payload) -> dict:
+def update_job(db: Session, job_id: int, payload, owner_id: int | None = None) -> dict:
     """Patch a scheduled job and recompute due time when its schedule changes."""
     job = _load_job(db, job_id)
+    if owner_id is not None and job.owner_id != owner_id:
+        raise NotFoundError("Jadwal tidak ditemukan")
     patch = payload.model_dump(exclude_unset=True)
+    patch.pop("owner_id", None)
     if "destination_type" in patch and patch["destination_type"] is None:
         patch["destination_type"] = "main"
     if "delay_seconds" in patch:
         patch["run_at"] = utcnow() + timedelta(seconds=patch.pop("delay_seconds") or 0)
     elif "run_at" in patch:
         patch["run_at"] = _as_utc(patch["run_at"])
-    if patch.get("target_agent_id") is not None and db.get(Agent, patch["target_agent_id"]) is None:
-        raise NotFoundError("目标智能体不存在")
+    if patch.get("target_agent_id") is not None:
+        target = db.get(Agent, patch["target_agent_id"])
+        if target is None or (owner_id is not None and target.owner_id != owner_id):
+            raise NotFoundError("Agen tidak ditemukan")
+    for _cid_field in ("channel_id", "destination_channel_id"):
+        if patch.get(_cid_field) is not None and owner_id is not None:
+            dest = channel_service.get_channel(db, patch[_cid_field])
+            if dest.owner_id != owner_id:
+                raise NotFoundError("Kanal tidak ditemukan")
     for key, value in patch.items():
         if hasattr(job, key):
             setattr(job, key, value)
@@ -177,9 +193,11 @@ def update_job(db: Session, job_id: int, payload) -> dict:
     return job_to_dict(job)
 
 
-def list_jobs(db: Session, channel_id: int | None, page: int, page_size: int) -> tuple[list[ScheduledJob], int]:
+def list_jobs(db: Session, channel_id: int | None, page: int, page_size: int, owner_id: int | None = None) -> tuple[list[ScheduledJob], int]:
     """List scheduled jobs with an optional channel filter."""
     conditions = [] if channel_id is None else [ScheduledJob.channel_id == channel_id]
+    if owner_id is not None:
+        conditions.append(owner_condition(db, ScheduledJob.owner_id, owner_id))
     total = int(db.scalar(select(func.count()).select_from(ScheduledJob).where(*conditions)) or 0)
     statement = (
         select(ScheduledJob).where(*conditions)
@@ -189,9 +207,12 @@ def list_jobs(db: Session, channel_id: int | None, page: int, page_size: int) ->
     return list(db.scalars(statement).all()), total
 
 
-def delete_job(db: Session, job_id: int) -> None:
+def delete_job(db: Session, job_id: int, owner_id: int | None = None) -> None:
     """Delete one scheduled job."""
-    db.delete(_load_job(db, job_id))
+    job = _load_job(db, job_id)
+    if owner_id is not None and job.owner_id != owner_id:
+        raise NotFoundError("Jadwal tidak ditemukan")
+    db.delete(job)
     db.commit()
 
 
@@ -271,9 +292,11 @@ def _mark_error(db: Session, job_id: int, now: datetime, error: BaseException) -
     db.commit()
 
 
-def run_job_now_with_payload(db: Session, job_id: int) -> tuple[dict, dict]:
+def run_job_now_with_payload(db: Session, job_id: int, owner_id: int | None = None) -> tuple[dict, dict]:
     """Execute a scheduled job immediately and return (job_dict, broadcast_payload)."""
     job = _load_job(db, job_id)
+    if owner_id is not None and job.owner_id != owner_id:
+        raise NotFoundError("Jadwal tidak ditemukan")
     now = utcnow()
     try:
         message, result = _execute_job(db, job, now)

@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Agent, AgentRun, AgentRunStep, Channel, InteractionRequest, ScheduledJob, Task
+from app.services.ownership import owner_condition
 from app.models.base import utcnow
 from app.services.error_text import safe_user_error
 from app.services.live_status_service import STALLED_SECONDS
@@ -31,14 +32,20 @@ def _low_quota_filter():
     )
 
 
-def get_agents_summary(db: Session) -> dict:
+def get_agents_summary(db: Session, owner_id: int | None = None) -> dict:
     """Aggregate fleet status counters in one grouped query."""
-    rows = db.execute(select(Agent.status, func.count(Agent.id)).group_by(Agent.status)).all()
+    stmt = select(Agent.status, func.count(Agent.id)).group_by(Agent.status)
+    if owner_id is not None:
+        stmt = stmt.where(owner_condition(db, Agent.owner_id, owner_id))
+    rows = db.execute(stmt).all()
     counts = {str(status): int(count) for status, count in rows}
     total = sum(counts.values())
     online = total - sum(counts.get(status, 0) for status in OFFLINE_STATUSES)
     working = sum(counts.get(status, 0) for status in WORKING_STATUSES)
-    low_quota = int(db.scalar(select(func.count(Agent.id)).where(*_low_quota_filter())) or 0)
+    low_q = select(func.count(Agent.id)).where(*_low_quota_filter())
+    if owner_id is not None:
+        low_q = low_q.where(owner_condition(db, Agent.owner_id, owner_id))
+    low_quota = int(db.scalar(low_q) or 0)
     return {
         "total": total,
         "online": max(0, online),
@@ -48,14 +55,14 @@ def get_agents_summary(db: Session) -> dict:
     }
 
 
-def get_quota_summary(db: Session) -> dict:
+def get_quota_summary(db: Session, owner_id: int | None = None) -> dict:
     """Aggregate cached direct-Muse allowance without per-row queries."""
     row = db.execute(
         select(
             func.avg(Agent.quota_percent_used),
             func.count(Agent.quota_percent_used),
             func.coalesce(func.sum(Agent.quota_topup_balance), 0),
-        ).where(Agent.transport == "muse_direct")
+        ).where(Agent.transport == "muse_direct", *([owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else []))
     ).one()
     average_used, checked_count, topup = row
     remaining = None if average_used is None else round(100.0 - float(average_used), 1)
@@ -66,17 +73,21 @@ def get_quota_summary(db: Session) -> dict:
     }
 
 
-def get_tasks_summary(db: Session) -> dict:
+def get_tasks_summary(db: Session, owner_id: int | None = None) -> dict:
     """Aggregate task status counters and today's terminal outcomes."""
-    rows = db.execute(select(Task.status, func.count(Task.id)).group_by(Task.status)).all()
+    stmt = select(Task.status, func.count(Task.id)).group_by(Task.status)
+    if owner_id is not None:
+        stmt = stmt.where(owner_condition(db, Task.owner_id, owner_id))
+    rows = db.execute(stmt).all()
     counts = {str(status): int(count) for status, count in rows}
     now = utcnow()
     day_start = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+    own = [owner_condition(db, Task.owner_id, owner_id)] if owner_id is not None else []
     done_today = int(db.scalar(select(func.count(Task.id)).where(
-        Task.status == "done", Task.updated_at >= day_start
+        Task.status == "done", Task.updated_at >= day_start, *own
     )) or 0)
     failed_today = int(db.scalar(select(func.count(Task.id)).where(
-        Task.status == "failed", Task.updated_at >= day_start
+        Task.status == "failed", Task.updated_at >= day_start, *own
     )) or 0)
     return {
         "pending": counts.get("pending", 0),
@@ -87,13 +98,13 @@ def get_tasks_summary(db: Session) -> dict:
     }
 
 
-def get_active_tasks(db: Session) -> list[dict]:
+def get_active_tasks(db: Session, owner_id: int | None = None) -> list[dict]:
     """Load the latest ten active tasks with channel and assignee names."""
     rows = db.execute(
         select(Task, Channel.name, Agent.handle)
         .join(Channel, Channel.id == Task.channel_id)
         .outerjoin(Agent, Agent.id == Task.assignee_agent_id)
-        .where(Task.status.in_(ACTIVE_TASK_STATUSES))
+        .where(Task.status.in_(ACTIVE_TASK_STATUSES), *([owner_condition(db, Task.owner_id, owner_id)] if owner_id is not None else []))
         .order_by(Task.updated_at.desc(), Task.id.desc())
         .limit(10)
     ).all()
@@ -112,11 +123,11 @@ def get_active_tasks(db: Session) -> list[dict]:
     } for task, channel_name, handle in rows]
 
 
-def get_upcoming_jobs(db: Session) -> list[dict]:
+def get_upcoming_jobs(db: Session, owner_id: int | None = None) -> list[dict]:
     """Load the next eight enabled jobs in one ordered query."""
     jobs = db.scalars(
         select(ScheduledJob)
-        .where(ScheduledJob.enabled.is_(True), ScheduledJob.next_run_at.is_not(None))
+        .where(ScheduledJob.enabled.is_(True), ScheduledJob.next_run_at.is_not(None), *([owner_condition(db, ScheduledJob.owner_id, owner_id)] if owner_id is not None else []))
         .order_by(ScheduledJob.next_run_at.asc(), ScheduledJob.id.asc())
         .limit(8)
     ).all()
@@ -131,9 +142,9 @@ def get_upcoming_jobs(db: Session) -> list[dict]:
     } for job in jobs]
 
 
-def _auth_expired_alerts(db: Session) -> list[dict]:
+def _auth_expired_alerts(db: Session, owner_id: int | None = None) -> list[dict]:
     """Collect agents whose Muse login has expired."""
-    agents = db.scalars(select(Agent).where(Agent.status == "auth_expired").limit(20)).all()
+    agents = db.scalars(select(Agent).where(Agent.status == "auth_expired", *([owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else [])).limit(20)).all()
     return [{
         "kind": "auth_expired", "severity": "high",
         "title": f"{agent.display_name} 登录已失效",
@@ -142,9 +153,9 @@ def _auth_expired_alerts(db: Session) -> list[dict]:
     } for agent in agents]
 
 
-def _low_quota_alerts(db: Session) -> list[dict]:
+def _low_quota_alerts(db: Session, owner_id: int | None = None) -> list[dict]:
     """Collect direct accounts with no top-up buffer left."""
-    agents = db.scalars(select(Agent).where(*_low_quota_filter()).limit(20)).all()
+    agents = db.scalars(select(Agent).where(*_low_quota_filter(), *([owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else [])).limit(20)).all()
     alerts = []
     for agent in agents:
         remaining = max(0.0, 100.0 - float(agent.quota_percent_used or 0))
@@ -157,11 +168,11 @@ def _low_quota_alerts(db: Session) -> list[dict]:
     return alerts
 
 
-def _job_error_alerts(db: Session) -> list[dict]:
+def _job_error_alerts(db: Session, owner_id: int | None = None) -> list[dict]:
     """Collect the latest jobs that failed without leaking raw errors."""
     jobs = db.scalars(
         select(ScheduledJob)
-        .where(ScheduledJob.last_status == "error")
+        .where(ScheduledJob.last_status == "error", *([owner_condition(db, ScheduledJob.owner_id, owner_id)] if owner_id is not None else []))
         .order_by(func.coalesce(ScheduledJob.last_run_at, ScheduledJob.created_at).desc())
         .limit(10)
     ).all()
@@ -173,11 +184,12 @@ def _job_error_alerts(db: Session) -> list[dict]:
     } for job in jobs]
 
 
-def _stalled_alerts(db: Session) -> list[dict]:
+def _stalled_alerts(db: Session, owner_id: int | None = None) -> list[dict]:
     """Detect running runs whose latest step is older than the stall threshold."""
-    runs = db.scalars(
-        select(AgentRun).where(AgentRun.status == "running").order_by(AgentRun.id.desc()).limit(50)
-    ).all()
+    run_stmt = select(AgentRun).join(Channel, Channel.id == AgentRun.channel_id).where(AgentRun.status == "running")
+    if owner_id is not None:
+        run_stmt = run_stmt.where(owner_condition(db, Channel.owner_id, owner_id))
+    runs = db.scalars(run_stmt.order_by(AgentRun.id.desc()).limit(50)).all()
     if not runs:
         return []
     run_ids = [run.id for run in runs]
@@ -204,24 +216,27 @@ def _stalled_alerts(db: Session) -> list[dict]:
     return alerts
 
 
-def get_alerts(db: Session) -> list[dict]:
+def get_alerts(db: Session, owner_id: int | None = None) -> list[dict]:
     """Merge every anomaly family with high-severity items first."""
-    alerts = _auth_expired_alerts(db) + _stalled_alerts(db) + _job_error_alerts(db) + _low_quota_alerts(db)
+    alerts = _auth_expired_alerts(db, owner_id) + _stalled_alerts(db, owner_id) + _job_error_alerts(db, owner_id) + _low_quota_alerts(db, owner_id)
     alerts.sort(key=lambda item: 0 if item["severity"] == "high" else 1)
     return alerts
 
 
-def get_overview(db: Session) -> dict:
+def get_overview(db: Session, owner_id: int | None = None) -> dict:
     """Build the single overview payload from constant-count batch queries."""
-    pending_approvals = int(db.scalar(
-        select(func.count(InteractionRequest.id)).where(InteractionRequest.status == "pending")
-    ) or 0)
+    pending_stmt = select(func.count(InteractionRequest.id)).join(
+        Channel, Channel.id == InteractionRequest.channel_id
+    ).where(InteractionRequest.status == "pending")
+    if owner_id is not None:
+        pending_stmt = pending_stmt.where(owner_condition(db, Channel.owner_id, owner_id))
+    pending_approvals = int(db.scalar(pending_stmt) or 0)
     return {
-        "agents_summary": get_agents_summary(db),
-        "quota_summary": get_quota_summary(db),
-        "tasks_summary": get_tasks_summary(db),
+        "agents_summary": get_agents_summary(db, owner_id),
+        "quota_summary": get_quota_summary(db, owner_id),
+        "tasks_summary": get_tasks_summary(db, owner_id),
         "pending_approvals_count": pending_approvals,
-        "active_tasks": get_active_tasks(db),
-        "upcoming_jobs": get_upcoming_jobs(db),
-        "alerts": get_alerts(db),
+        "active_tasks": get_active_tasks(db, owner_id),
+        "upcoming_jobs": get_upcoming_jobs(db, owner_id),
+        "alerts": get_alerts(db, owner_id),
     }

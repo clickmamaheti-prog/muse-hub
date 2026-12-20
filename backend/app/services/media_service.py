@@ -71,6 +71,7 @@ def _read_metadata(file_id: str, path: Path) -> dict:
         raw = {}
     ext = _extension(file_id)
     return {
+        "owner_id": raw.get("owner_id"),
         "file_id": file_id,
         "url": f"/api/media/{file_id}",
         "filename": str(raw.get("filename") or file_id),
@@ -94,7 +95,8 @@ MIME_TO_EXT = {
 
 
 def save_bytes(
-    data: bytes, filename: str, content_type: str | None = None, *, max_bytes: int = MAX_UPLOAD_BYTES
+    data: bytes, filename: str, content_type: str | None = None, *,
+    max_bytes: int = MAX_UPLOAD_BYTES, owner_id: int | None = None,
 ) -> dict:
     """Validate and persist bytes under an unguessable UUID filename."""
     if len(data) > max_bytes:
@@ -112,6 +114,7 @@ def save_bytes(
     display_name = base_name if _extension(base_name) else f"{base_name or 'file'}.{extension}"
     resolved_mime = ALLOWED_TYPES[extension] if (not content_type or content_type == "application/octet-stream") else content_type
     metadata = {
+        "owner_id": owner_id,
         "filename": display_name,
         "mime": resolved_mime,
         "size": len(data),

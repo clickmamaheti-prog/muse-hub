@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.db import get_db
 from app.core.exceptions import AppError, ForbiddenError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
-from app.models import User
+from app.models import Channel, User
 from app.routes.deps import get_current_user
 from app.schemas.auth import ChangePasswordRequest, LoginData, LoginOptionsOut, LoginRequest, RegisterRequest, UserOut
 from app.schemas.common import Data
@@ -115,6 +115,8 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
         raise AppError("Nama pengguna sudah dipakai")
     user = User(username=username, password_hash=hash_password(payload.password), role="member")
     db.add(user)
+    db.flush()
+    db.add(Channel(slug=f"general-{user.id}", name="#general", topic="Kanal utama", owner_id=user.id))
     db.commit()
     db.refresh(user)
     token = create_access_token(str(user.id), user.role)

@@ -220,7 +220,7 @@ def test_delete_agent_removes_it(client, admin_headers, agent_factory):
     assert_envelope(missing)
 
 
-def test_member_cannot_manage_agents(client):
+def test_member_manages_only_own_agents(client):
     username = f"member-{uuid.uuid4().hex[:8]}"
     with SessionLocal() as db:
         db.add(User(username=username, password_hash=hash_password("member-password"), role="member"))
@@ -229,7 +229,7 @@ def test_member_cannot_manage_agents(client):
         "/api/auth/login", json={"username": username, "password": "member-password"}
     )
     headers = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
-    assert client.get("/api/agents", headers=headers).status_code == 403
+    assert client.get("/api/agents", headers=headers).json()["data"]["total"] == 0
     response = client.post(
         "/api/agents", json={"handle": "forbidden-one", "display_name": "No"}, headers=headers
     )

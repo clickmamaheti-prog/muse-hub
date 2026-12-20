@@ -12,7 +12,8 @@ from app.core.db import get_db
 from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.models import Agent, AgentRun, ChannelMember, Message, Task, User
 from app.realtime.hub import manager
-from app.routes.deps import require_admin
+from app.routes.deps import get_current_user, require_admin
+from app.services.ownership import owned_channel, owned_task
 from app.schemas.common import Data, Page
 from app.schemas.message import MessageOut
 from app.schemas.task import (
@@ -22,7 +23,7 @@ from app.schemas.task import (
 )
 from app.services import dispatch_service, error_text, muse_direct_client, task_service, team_scheduler_service
 
-router = APIRouter(prefix="/api/tasks", tags=["tasks"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api/tasks", tags=["tasks"], dependencies=[Depends(get_current_user)])
 
 
 def _task_detail(db: Session, task_id: int) -> TaskDetail:
@@ -46,9 +47,10 @@ def list_tasks(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """List tasks with board filters and pagination."""
-    tasks, total = task_service.list_tasks(db, page, page_size, channel_id, status, assignee_agent_id)
+    tasks, total = task_service.list_tasks(db, page, page_size, channel_id, status, assignee_agent_id, owner_id=user.id)
     items = [TaskOut.model_validate(task_service.task_to_dict(task)) for task in tasks]
     return {"data": {"items": items, "total": total, "page": page, "page_size": page_size}}
 
@@ -58,9 +60,10 @@ async def create_task(
     payload: TaskCreate,
     response: Response,
     db: Session = Depends(get_db),
-    user: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Create a task, publish a task_card and notify subscribers."""
+    owned_channel(db, user, payload.channel_id)
     task, card, runs, created = task_service.create_task(db, payload, user)
     if not created:
         response.status_code = 200
@@ -76,20 +79,22 @@ async def create_task(
 
 
 @router.post("/dispatch-preview", response_model=Data[DispatchPreviewOut])
-def dispatch_preview(payload: DispatchPreviewRequest, db: Session = Depends(get_db)) -> dict:
+def dispatch_preview(payload: DispatchPreviewRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Rank members by skill, readiness, workload and cached Muse quota."""
+    owned_channel(db, user, payload.channel_id)
     preview = dispatch_service.preview_dispatch(db, payload.channel_id, payload.required_tags)
     return {"data": DispatchPreviewOut.model_validate(preview)}
 
 
 @router.get("/scheduler-plan", response_model=Data[SchedulerPlanOut])
-def scheduler_plan(channel_id: int = Query(gt=0), db: Session = Depends(get_db)) -> dict:
+def scheduler_plan(channel_id: int = Query(gt=0), db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return the next-move plan for one channel's task board."""
+    owned_channel(db, user, channel_id)
     plan = team_scheduler_service.build_scheduler_plan(db, channel_id)
     return {"data": SchedulerPlanOut.model_validate(plan)}
 
 
-@router.get("/scheduler-overview", response_model=Data[SchedulerOverviewOut])
+@router.get("/scheduler-overview", response_model=Data[SchedulerOverviewOut], dependencies=[Depends(require_admin)])
 def scheduler_overview(db: Session = Depends(get_db)) -> dict:
     """Return the cross-channel next-move queue."""
     overview = team_scheduler_service.build_scheduler_overview(db)
@@ -108,7 +113,7 @@ def _fetch_agent_native_tasks(snapshot) -> list[dict]:
     ]
 
 
-@router.get("/muse-native")
+@router.get("/muse-native", dependencies=[Depends(require_admin)])
 async def list_muse_native_tasks(
     channel_id: int | None = Query(default=None, gt=0),
     db: Session = Depends(get_db),
@@ -136,7 +141,7 @@ async def list_muse_native_tasks(
     return {"data": {"items": items}}
 
 
-@router.post("/muse-native/{agent_id}/{job_id}/{action}")
+@router.post("/muse-native/{agent_id}/{job_id}/{action}", dependencies=[Depends(require_admin)])
 async def control_muse_native_task(
     agent_id: int,
     job_id: str,
@@ -163,17 +168,19 @@ async def control_muse_native_task(
 
 
 @router.get("/{task_id}", response_model=Data[TaskDetail])
-def get_task(task_id: int, db: Session = Depends(get_db)) -> dict:
+def get_task(task_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return a task with its agent run and step timeline."""
+    owned_task(db, user, task_id)
     return {"data": _task_detail(db, task_id)}
 
 
 @router.patch("/{task_id}", response_model=Data[TaskDetail])
 async def update_task(
     task_id: int, payload: TaskUpdate, db: Session = Depends(get_db),
-    user: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Patch task fields or perform a guarded CAS status transition."""
+    owned_task(db, user, task_id)
     task = task_service.update_task(db, task_id, payload, user.username)
     woken = task_service.wake_downstream_tasks(db, task)
     await manager.broadcast(task.channel_id, "task.updated", task_service.task_to_dict(task))
@@ -184,9 +191,10 @@ async def update_task(
 @router.post("/{task_id}/checkpoint", response_model=Data[TaskDetail])
 async def save_task_checkpoint(
     task_id: int, payload: TaskCheckpointRequest, db: Session = Depends(get_db),
-    user: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Save a resumable checkpoint for a long-running task."""
+    owned_task(db, user, task_id)
     task = task_service.save_checkpoint(db, task_id, payload, user.username)
     await manager.broadcast(task["channel_id"], "task.updated", task)
     return {"data": _task_detail(db, task_id)}
@@ -195,9 +203,10 @@ async def save_task_checkpoint(
 @router.post("/{task_id}/assign", response_model=Data[TaskDetail])
 async def assign_task(
     task_id: int, payload: TaskAssignRequest, db: Session = Depends(get_db),
-    user: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Assign one pending task to the chosen agent (one-click scheduler action)."""
+    owned_task(db, user, task_id)
     task = task_service.get_task(db, task_id)
     if task.status != "pending":
         raise ConflictError("只有待派任务可以一键派单")
@@ -211,9 +220,10 @@ async def assign_task(
 @router.post("/{task_id}/requeue", response_model=Data[TaskDetail])
 async def requeue_task(
     task_id: int, payload: TaskRequeue, db: Session = Depends(get_db),
-    user: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Reopen a failed/cancelled task to the pool or an explicit assignee."""
+    owned_task(db, user, task_id)
     task, runs = task_service.requeue_task(db, task_id, payload.assignee_agent_id, user.username)
     await manager.broadcast(task.channel_id, "task.updated", task_service.task_to_dict(task))
     for run in runs:
@@ -224,9 +234,10 @@ async def requeue_task(
 @router.post("/{task_id}/review", response_model=Data[TaskDetail])
 async def review_task(
     task_id: int, payload: TaskReviewRequest, db: Session = Depends(get_db),
-    user: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Approve or reject a task waiting for human acceptance through CAS."""
+    owned_task(db, user, task_id)
     task, runs, woken = task_service.review_task(db, task_id, payload, user.username)
     await manager.broadcast(task.channel_id, "task.updated", task_service.task_to_dict(task))
     for run in runs:

@@ -186,7 +186,7 @@ async function onChannelModalUpdated(msg: string, selectId?: number) {
   await store.refreshAll()
   if (selectId) { await store.selectChannel(selectId); activeNav.value = 'chat'; mobileChatDetailOpen.value = true }
 }
-function onLogoutConfirmed() { store.teardownRealtime(); auth.logout() }
+function onLogoutConfirmed() { store.reset(); auth.logout() }
 async function onLogout() { if (await confirmDialog(i18nText("layout.0027"))) onLogoutConfirmed() }
 </script>
 

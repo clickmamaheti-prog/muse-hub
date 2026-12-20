@@ -121,10 +121,11 @@ def _quota_assessment(agent: Agent, yield_threshold: int = 15) -> dict:
 
 def _member_rows(db: Session, channel_id: int, auto_only: bool) -> list:
     """Load channel members in stable join order."""
+    channel = channel_service.get_channel(db, channel_id)
     statement = (
         select(Agent, ChannelMember)
         .join(ChannelMember, ChannelMember.agent_id == Agent.id)
-        .where(ChannelMember.channel_id == channel_id)
+        .where(ChannelMember.channel_id == channel_id, Agent.owner_id == channel.owner_id)
         .order_by(ChannelMember.id.asc())
     )
     if auto_only:

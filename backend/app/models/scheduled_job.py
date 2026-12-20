@@ -9,6 +9,7 @@ scheduled_jobs_table = Table(
     "scheduled_jobs",
     scheduled_jobs_metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("owner_id", Integer, nullable=True, index=True),
     Column("channel_id", Integer, nullable=False, index=True),
     Column("target_agent_id", Integer, nullable=True, index=True),
     Column("destination_type", String(16), nullable=False, default="main"),

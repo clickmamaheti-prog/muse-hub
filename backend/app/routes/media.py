@@ -10,7 +10,7 @@ from app.core.db import get_db
 from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.models import User
-from app.routes.deps import bearer_scheme, require_admin
+from app.routes.deps import bearer_scheme, get_current_user, require_admin
 from app.schemas.common import Data
 from app.schemas.media import MediaOut
 from app.services import media_service, ticket_service
@@ -23,6 +23,7 @@ def _media_user(
     credentials: HTTPAuthorizationCredentials | None,
     db: Session,
     ticket: str | None = None,
+    admin_only: bool = False,
 ) -> User:
     """Authenticate a scoped download ticket, Authorization header, or legacy ?token."""
     if ticket:
@@ -39,19 +40,19 @@ def _media_user(
     user = db.get(User, user_id)
     if user is None:
         raise UnauthorizedError("未认证或登录凭证无效")
-    if user.role != "admin":
-        raise ForbiddenError("仅管理员可访问媒体资源")
+    if admin_only and user.role != "admin":
+        raise ForbiddenError("Hanya admin yang dapat mengakses berkas ini")
     return user
 
 
 @router.post("/upload", response_model=Data[MediaOut])
 async def upload_media(
     file: UploadFile = File(...),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Accept one validated file and persist it under a UUID name."""
     data = await file.read(media_service.MAX_UPLOAD_BYTES + 1)
-    metadata = media_service.save_bytes(data, file.filename or "", file.content_type)
+    metadata = media_service.save_bytes(data, file.filename or "", file.content_type, owner_id=user.id)
     return {"data": metadata}
 
 
@@ -64,8 +65,13 @@ async def read_media(
     db: Session = Depends(get_db),
 ):
     """Stream a validated media file with safe headers and Range support."""
-    _media_user(token, credentials, db, ticket=ticket)
+    user = _media_user(token, credentials, db, ticket=ticket)
     path, metadata = media_service.get_file_path(file_id)
+    if metadata.get("owner_id") is None:
+        if user.role != "admin":
+            raise ForbiddenError("Berkas tidak ditemukan")
+    elif metadata.get("owner_id") != user.id:
+        raise ForbiddenError("Berkas tidak ditemukan")
     ext = path.suffix.lower().lstrip(".")
     headers = {
         "X-Content-Type-Options": "nosniff",

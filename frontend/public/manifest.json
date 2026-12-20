@@ -6,13 +6,13 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#1B2336",
-  "background_color": "#1B2336",
+  "theme_color": "#120b28",
+  "background_color": "#120b28",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/cat-mascot.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

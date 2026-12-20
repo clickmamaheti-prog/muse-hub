@@ -216,6 +216,27 @@ def _create_v11_tables(connection) -> None:
         connection.execute(text(statement))
 
 
+def _migrate_owner_columns(connection) -> None:
+    """Add per-user ownership columns and backfill legacy rows to the admin."""
+    for table in ("agents", "channels", "tasks", "personal_memories", "scheduled_jobs", "playbooks"):
+        _ensure_column(connection, table, "owner_id", "INTEGER REFERENCES users(id) ON DELETE CASCADE")
+        connection.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{table}_owner_id ON {table} (owner_id)"))
+    admin_id = connection.execute(
+        text("SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1")
+    ).scalar()
+    if admin_id is not None:
+        for table in ("agents", "channels", "tasks", "personal_memories", "scheduled_jobs"):
+            connection.execute(
+                text(f"UPDATE {table} SET owner_id = :admin_id WHERE owner_id IS NULL"),
+                {"admin_id": int(admin_id)},
+            )
+        # Builtin playbooks stay shared (owner NULL); legacy custom ones go to admin.
+        connection.execute(
+            text("UPDATE playbooks SET owner_id = :admin_id WHERE owner_id IS NULL AND builtin = 0"),
+            {"admin_id": int(admin_id)},
+        )
+
+
 def init_db() -> None:
     """Create every table declared by the ORM models and migrate old databases."""
     import app.models  # noqa: F401  (registers all mappers)
@@ -229,4 +250,5 @@ def init_db() -> None:
         _migrate_v2_columns(connection)
         _migrate_task_contract_columns(connection)
         _create_v11_tables(connection)
+        _migrate_owner_columns(connection)
     _migrate_messages_msg_type_check()
