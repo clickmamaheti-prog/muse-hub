@@ -8,11 +8,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.schemas.common import Data
 from app.services import native_ops_service
 
-router = APIRouter(tags=["native-ops"], dependencies=[Depends(require_admin)])
+router = APIRouter(tags=["native-ops"], dependencies=[Depends(require_owned_agent)])
 
 SessionAction = Literal["archive", "unarchive", "delete"]
 

@@ -82,3 +82,21 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":
         raise ForbiddenError("需要管理员权限")
     return user
+
+
+def require_owned_agent(
+    agent_id: int | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> User:
+    """Any signed-in user, but agent-scoped routes only for their own agents.
+
+    Restores the full Muse feature set (VNC cloud login, VM, fleet, native,
+    firewall, voice) for every account on its own agents without opening
+    another user's agents or global admin settings.
+    """
+    if agent_id is not None:
+        from app.services.ownership import owned_agent
+
+        owned_agent(db, user, agent_id)
+    return user

@@ -18,9 +18,12 @@ logger = logging.getLogger(__name__)
 _ACTIONS = ("reindex", "consolidate")
 
 
-def _direct_agents(db: Session, agent_ids: list[int] | None = None) -> list[Agent]:
+def _direct_agents(db: Session, agent_ids: list[int] | None = None, owner_id: int | None = None) -> list[Agent]:
     """Load logged-in direct Muse agents, optionally limited to selected ids."""
     query = select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None))
+    if owner_id is not None:
+        from app.services.ownership import owner_condition
+        query = query.where(owner_condition(db, Agent.owner_id, owner_id))
     if agent_ids:
         query = query.where(Agent.id.in_(agent_ids))
     return list(db.scalars(query.order_by(Agent.id.asc())).all())
@@ -44,13 +47,13 @@ def _search_one(agent: Agent, query: str, limit: int) -> dict:
 
 
 def search_fleet_memory(
-    db: Session, query: str, agent_ids: list[int] | None = None, limit: int = 8
+    db: Session, query: str, agent_ids: list[int] | None = None, limit: int = 8, owner_id: int | None = None
 ) -> dict:
     """Fan out one semantic query across every logged-in direct Muse agent."""
     clean = (query or "").strip()
     if not clean:
         raise AppError("搜索关键词不能为空", 400)
-    agents = [snapshot_agent(agent) for agent in _direct_agents(db, agent_ids)]
+    agents = [snapshot_agent(agent) for agent in _direct_agents(db, agent_ids, owner_id)]
     if not agents:
         return {"query": clean, "agents": []}
     with ThreadPoolExecutor(max_workers=min(6, len(agents))) as pool:

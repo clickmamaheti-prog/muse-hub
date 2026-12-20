@@ -9,12 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import fleet_control_ext_service
 
 logger = logging.getLogger("muse.fleet_control_ext")
 
-router = APIRouter(prefix="/api", tags=["fleet-control-ext"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["fleet-control-ext"], dependencies=[Depends(require_owned_agent)])
 
 
 class ReasoningUpdate(BaseModel):
@@ -83,7 +83,7 @@ async def get_reasoning_config(agent_id: int, db: Session = Depends(get_db)) -> 
 async def update_reasoning_config(
     agent_id: int,
     body: ReasoningUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Update one agent's reasoning depth configuration."""
@@ -110,7 +110,7 @@ async def get_security_advanced(agent_id: int, db: Session = Depends(get_db)) ->
 async def update_permission_defaults(
     agent_id: int,
     body: PermissionDefaultsUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Update default connector and network policies."""
@@ -130,7 +130,7 @@ async def update_permission_defaults(
 async def revoke_permission(
     agent_id: int,
     body: PermissionRevokeRequest,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Revoke one long-lived egress grant."""
@@ -143,7 +143,7 @@ async def revoke_permission(
 async def update_hitl_mode(
     agent_id: int,
     body: HitlModeUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Update the real hitl_mode field of the egress firewall."""
@@ -163,7 +163,7 @@ async def list_custom_connectors(agent_id: int, db: Session = Depends(get_db)) -
 async def create_custom_connector(
     agent_id: int,
     body: CustomConnectorCreate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Register a custom connector after SSRF validation."""
@@ -181,7 +181,7 @@ async def create_custom_connector(
 async def delete_custom_connector(
     agent_id: int,
     connector_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Delete one custom connector."""
@@ -196,7 +196,7 @@ async def delete_custom_connector(
 async def delete_credential(
     agent_id: int,
     name: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Delete one stored credential by name."""
@@ -216,7 +216,7 @@ async def get_connect_info(agent_id: int, connector_id: str, db: Session = Depen
 async def disconnect_connector(
     agent_id: int,
     connector_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Disconnect one connector."""

@@ -241,6 +241,9 @@ def burn_channel_memory_to_vms(
     if selected_count == 0:
         raise AppError("请至少勾选一条记忆或历史摘要后再烧录")
     query = select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None))
+    if owner_id is not None:
+        from app.services.ownership import owner_condition
+        query = query.where(owner_condition(db, Agent.owner_id, owner_id))
     if agent_ids:
         query = query.where(Agent.id.in_(agent_ids))
     agents = list(db.scalars(query.order_by(Agent.id.asc())).all())
@@ -278,7 +281,7 @@ def _sync_one(agent: Agent, target_file: str, content: str, backup: bool) -> tup
 
 def sync_user_profile(
     db: Session, content: str, target_file: str = "USER.md",
-    backup_before_burn: bool = True, agent_ids: list[int] | None = None,
+    backup_before_burn: bool = True, agent_ids: list[int] | None = None, owner_id: int | None = None,
 ) -> dict:
     """Broadcast USER.md or AGENTS.md to selected or all logged-in direct Muse agents."""
     if target_file not in ("USER.md", "AGENTS.md"):
@@ -286,6 +289,9 @@ def sync_user_profile(
     if len(content) > muse_direct_client.MAX_WORKSPACE_FILE_CHARS:
         raise AppError("文件内容不能超过 50000 字符")
     query = select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None))
+    if owner_id is not None:
+        from app.services.ownership import owner_condition
+        query = query.where(owner_condition(db, Agent.owner_id, owner_id))
     if agent_ids:
         query = query.where(Agent.id.in_(agent_ids))
     agents = list(db.scalars(query.order_by(Agent.id.asc())).all())

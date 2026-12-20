@@ -77,13 +77,14 @@ def context_history(
     return {"data": ContextHistoryOut(items=[ContextItemOut.model_validate(item) for item in items], total=len(items))}
 
 
-@router.post("/{channel_id}/context/burn-memory", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.post("/{channel_id}/context/burn-memory", response_model=Data[dict])
 def burn_channel_memory(
     channel_id: int,
     payload: ContextBurnRequest,
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Safely append selected memories/summary into target Muse VMs' MEMORY.md or USER.md."""
+    owned_channel(db, user, channel_id)
     result = workspace_service.burn_channel_memory_to_vms(
         db, channel_id, payload.item_ids, payload.include_summary, payload.agent_ids,
         payload.target_file, payload.backup_before_burn,

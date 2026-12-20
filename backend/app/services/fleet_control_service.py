@@ -135,10 +135,11 @@ def _mailbox_row(agent) -> dict:
     return row
 
 
-def get_fleet_emails(db: Session) -> dict:
+def get_fleet_emails(db: Session, owner_id: int | None = None) -> dict:
     """Aggregate mailboxes of every logged-in Muse direct agent."""
     agents = [snapshot_agent(agent) for agent in db.scalars(
-        select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None)).order_by(Agent.id)
+        select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None),
+                            *([__import__("app.services.ownership", fromlist=["owner_condition"]).owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else [])).order_by(Agent.id)
     ).all()]
     if not agents:
         return {"emails": [], "total": 0, "ready": 0}

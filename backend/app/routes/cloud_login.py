@@ -8,7 +8,10 @@ from pydantic import BaseModel, Field
 
 from app.core.exceptions import ConflictError
 from app.models import User
-from app.routes.deps import require_admin
+from sqlalchemy.orm import Session
+from app.core.db import get_db
+from app.routes.deps import get_current_user
+from app.services.ownership import owned_agent
 from app.schemas.common import Data
 from app.services import cloud_login_cdp, cloud_login_service
 
@@ -20,21 +23,24 @@ async def start_cloud_login(
     agent_id: int,
     mode: str = "login",
     reset_profile: bool = False,
-    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     """Spawn an isolated Chromium + noVNC session ('login' or persistent 'browse')."""
+    owned_agent(db, user, agent_id)
     return {"data": await cloud_login_service.start_session(agent_id, mode=mode, reset_profile=reset_profile)}
 
 
 @router.get("/api/agents/{agent_id}/cloud-login/status", response_model=Data[dict])
-def cloud_login_status(agent_id: int, _admin: User = Depends(require_admin)):
+def cloud_login_status(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Check whether a cloud login session is active or has captured cookies."""
+    owned_agent(db, user, agent_id)
     return {"data": cloud_login_service.get_status(agent_id)}
 
 
 @router.post("/api/agents/{agent_id}/cloud-login/stop", response_model=Data[dict])
-async def stop_cloud_login(agent_id: int, _admin: User = Depends(require_admin)):
+async def stop_cloud_login(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Close an active cloud login browser window."""
+    owned_agent(db, user, agent_id)
     return {"data": await cloud_login_service.stop_session(agent_id)}
 
 
@@ -44,14 +50,16 @@ class CloudTypeIn(BaseModel):
 
 
 @router.post("/api/agents/{agent_id}/cloud-login/type", response_model=Data[dict])
-async def type_cloud_login(agent_id: int, payload: CloudTypeIn, _admin: User = Depends(require_admin)):
+async def type_cloud_login(agent_id: int, payload: CloudTypeIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Type text directly into the active cloud Chromium input box."""
+    owned_agent(db, user, agent_id)
     return {"data": await cloud_login_service.type_text(agent_id, payload.text, payload.press_enter)}
 
 
 @router.post("/api/agents/{agent_id}/cloud-login/refresh", response_model=Data[dict])
-async def refresh_cloud_login(agent_id: int, _admin: User = Depends(require_admin)):
+async def refresh_cloud_login(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Attempt headless cookie renewal from the agent's saved Chromium profile."""
+    owned_agent(db, user, agent_id)
     ok = await cloud_login_cdp.headless_refresh(agent_id)
     if not ok:
         raise ConflictError("无头续期未拿到有效 Cookie，请点击「云端登录」重新登录一次")

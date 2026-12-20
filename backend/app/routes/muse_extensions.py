@@ -9,13 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.schemas.common import Data
 from app.services import library_content_ext_service as content_service
 from app.services import muse_ecosystem_service as ecosystem_service
 from app.services import session_node_ext_service as node_service
 
-router = APIRouter(prefix="/api", tags=["muse-extensions"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["muse-extensions"], dependencies=[Depends(require_owned_agent)])
 
 
 class SessionStartRequest(BaseModel):

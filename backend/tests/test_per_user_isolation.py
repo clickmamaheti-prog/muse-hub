@@ -101,11 +101,20 @@ def test_member_workspaces_are_isolated(client, admin_headers):
     assert overview_a.status_code == 200, overview_a.text
     assert overview_a.json()["data"]["agents_summary"]["total"] == 1
 
-    # Admin-only surfaces stay closed for members.
+    # Global admin settings stay closed, but Muse direct VNC login is
+    # restored for every user on their own agents.
     assert client.get("/api/settings", headers=headers_a).status_code == 403
-    assert client.post("/api/agents", json={
+    direct = client.post("/api/agents", json={
         "handle": f"direct-{suffix}", "display_name": "Direct", "transport": "muse_direct",
-    }, headers=headers_a).status_code == 403
+    }, headers=headers_a)
+    assert direct.status_code == 201, direct.text
+    direct_id = direct.json()["data"]["id"]
+    assert client.get(f"/api/agents/{direct_id}/cloud-login/status",
+                      headers=headers_a).status_code == 200
+    assert client.get(f"/api/agents/{direct_id}/cloud-login/status",
+                      headers=headers_b).status_code == 404
+    assert client.post(f"/api/agents/{direct_id}/cloud-login/start",
+                       headers=headers_b).status_code == 404
     assert client.post("/api/agents", json={
         "handle": f"hosted-{suffix}", "display_name": "Hosted", "transport": "hosted",
     }, headers=headers_a).status_code == 403

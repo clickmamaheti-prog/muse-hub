@@ -20,11 +20,12 @@ from app.services.muse_direct.files import download_vm_file, _normalize_vm_path
 _MAX_ERROR_CHARS = 200
 
 
-def _direct_agents(db: Session) -> list[Agent]:
+def _direct_agents(db: Session, owner_id: int | None = None) -> list[Agent]:
     """Return every Muse-direct agent with a stored cookie."""
     query = (
         select(Agent)
-        .where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None), Agent.muse_cookie_enc != "")
+        .where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None), Agent.muse_cookie_enc != "",
+               *([__import__("app.services.ownership", fromlist=["owner_condition"]).owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else []))
         .order_by(Agent.id.asc())
     )
     return list(db.scalars(query).all())
@@ -53,16 +54,16 @@ def _artifacts_row(agent, limit: int) -> list[dict]:
     return [{**row, "agent_id": agent.id, "handle": agent.handle, "display_name": agent.display_name} for row in rows]
 
 
-def _fleet_agents(db: Session, agent_id: int | None) -> list:
+def _fleet_agents(db: Session, agent_id: int | None, owner_id: int | None = None) -> list:
     """Resolve the agents taking part in one fleet aggregation."""
     if agent_id is not None:
         return [snapshot_agent(workspace_service.get_direct_agent(db, agent_id))]
-    return [snapshot_agent(agent) for agent in _direct_agents(db)]
+    return [snapshot_agent(agent) for agent in _direct_agents(db, owner_id)]
 
 
-def list_fleet_artifacts(db: Session, agent_id: int | None = None, limit: int = 40) -> dict:
+def list_fleet_artifacts(db: Session, agent_id: int | None = None, limit: int = 40, owner_id: int | None = None) -> dict:
     """Aggregate the native artifact feed of every direct Muse concurrently."""
-    agents = _fleet_agents(db, agent_id)
+    agents = _fleet_agents(db, agent_id, owner_id)
     if not agents:
         return {"items": [], "failed": [], "count": 0}
     items: list[dict] = []

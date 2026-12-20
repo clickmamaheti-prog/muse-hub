@@ -122,7 +122,7 @@ defineEmits<{
        :aria-label="isMuted ? $t('layout.0005') : $t('layout.0006')">
         <VolumeX v-if="isMuted" class="w-4 h-4" /><Volume2 v-else class="w-4 h-4" />
       </button>
-      <button v-if="auth.isAdmin" class="w-9 h-9 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#111113] flex items-center justify-center pressable" :title="$t('layout.0073')" @click="$emit('openSettings')" :aria-label="$t('layout.0073')">
+      <button class="w-9 h-9 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#111113] flex items-center justify-center pressable" :title="$t('layout.0073')" @click="$emit('openSettings')" :aria-label="$t('layout.0073')">
         <Settings class="w-4 h-4" />
       </button>
       <button class="w-9 h-9 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#111113] flex items-center justify-center pressable" :title="$t('common.10307')" @click="toggleLocale" :aria-label="$t('common.10307')">

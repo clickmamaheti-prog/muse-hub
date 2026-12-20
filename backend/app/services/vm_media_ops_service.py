@@ -17,11 +17,12 @@ _TICKET_TTL_SECONDS = 300.0
 _MAX_ERROR_CHARS = 200
 
 
-def _direct_agents(db: Session) -> list[Agent]:
+def _direct_agents(db: Session, owner_id: int | None = None) -> list[Agent]:
     """Return all Muse-direct agents that have a stored cookie."""
     query = (
         select(Agent)
-        .where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None), Agent.muse_cookie_enc != "")
+        .where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None), Agent.muse_cookie_enc != "",
+               *([__import__("app.services.ownership", fromlist=["owner_condition"]).owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else []))
         .order_by(Agent.id.asc())
     )
     return list(db.scalars(query).all())
@@ -75,7 +76,7 @@ def get_vm_thumbnail(db: Session, agent_id: int, path: str) -> tuple[bytes, str]
 
 def list_fleet_gallery(db: Session, user: User, query: str | None = None, limit: int = 40) -> dict:
     """Aggregate fs.library/fs.search across every direct Muse concurrently."""
-    agents = [snapshot_agent(agent) for agent in _direct_agents(db)]
+    agents = [snapshot_agent(agent) for agent in _direct_agents(db, user.id)]
     if not agents:
         return {"items": [], "failed": [], "count": 0}
     ticket = _download_ticket(user)
@@ -114,7 +115,7 @@ def _previews_one(agent: Agent, ticket: str) -> list[dict]:
 
 def list_fleet_vm_previews(db: Session, user: User) -> dict:
     """Aggregate active browser-task snapshots across direct Muse agents."""
-    agents = [snapshot_agent(agent) for agent in _direct_agents(db)]
+    agents = [snapshot_agent(agent) for agent in _direct_agents(db, user.id)]
     if not agents:
         return {"items": [], "failed": []}
     ticket = _download_ticket(user)

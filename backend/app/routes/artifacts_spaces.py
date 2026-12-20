@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import Message, User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.schemas.common import Data
 from app.services import artifacts_spaces_service, bridge_service
 
-router = APIRouter(tags=["artifacts-spaces"], dependencies=[Depends(require_admin)])
+router = APIRouter(tags=["artifacts-spaces"], dependencies=[Depends(require_owned_agent)])
 
 
 class ArtifactPinIn(BaseModel):
@@ -40,10 +40,10 @@ class SpaceRenameIn(BaseModel):
 async def fleet_artifacts(
     agent_id: int | None = Query(default=None, gt=0),
     limit: int = Query(default=40, ge=1, le=100),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(require_owned_agent),
 ) -> dict:
     """Aggregate the native artifact feed of every direct Muse."""
-    data = await asyncio.to_thread(artifacts_spaces_service.list_fleet_artifacts, db, agent_id, limit)
+    data = await asyncio.to_thread(artifacts_spaces_service.list_fleet_artifacts, db, agent_id, limit, user.id)
     return {"data": data}
 
 
@@ -78,7 +78,7 @@ async def artifact_remove(agent_id: int, payload: ArtifactRefIn, db: Session = D
 async def gallery_forward(
     payload: GalleryForwardIn,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
 ) -> dict:
     """Forward one VM gallery item into a Hub channel as an attachment."""
     data = await asyncio.to_thread(

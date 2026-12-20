@@ -125,9 +125,13 @@ def build_scheduler_plan(db: Session, channel_id: int) -> dict:
     return _build_plan_payload(db, channel_id, counts, next_task, ready, blocked, blocked_by)
 
 
-def build_scheduler_overview(db: Session) -> dict:
+def build_scheduler_overview(db: Session, owner_id: int | None = None) -> dict:
     """Return one cross-channel queue row per channel, busiest first."""
-    channels = list(db.scalars(select(Channel).order_by(Channel.id.asc())).all())
+    _q = select(Channel)
+    if owner_id is not None:
+        from app.services.ownership import owner_condition
+        _q = _q.where(owner_condition(db, Channel.owner_id, owner_id))
+    channels = list(db.scalars(_q.order_by(Channel.id.asc())).all())
     rows = []
     for channel in channels:
         plan = build_scheduler_plan(db, channel.id)

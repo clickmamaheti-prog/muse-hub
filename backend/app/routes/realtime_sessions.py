@@ -13,13 +13,13 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.exceptions import AppError
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import realtime_sessions_service
 from app.services.muse_direct.realtime_sessions import resolve_topic
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api", tags=["realtime-sessions"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["realtime-sessions"], dependencies=[Depends(require_owned_agent)])
 
 STREAM_HEADERS = {
     "Cache-Control": "no-cache",
@@ -72,7 +72,7 @@ def _audit(admin: User, action: str, agent_id: int, **extra: object) -> None:
 async def wake_agent_vm(
     agent_id: int,
     payload: WakeRequest | None = None,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """唤醒休眠虚拟机，返回唤醒状态且绝不回传 cookie/token。"""
@@ -92,7 +92,7 @@ async def list_cloud_sessions(agent_id: int, db: Session = Depends(get_db)) -> d
 async def poke_cloud_session(
     agent_id: int,
     payload: PokeRequest | None = None,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """轻戳催促卡住的原生会话。"""
@@ -107,7 +107,7 @@ async def manage_cloud_session(
     agent_id: int,
     session_id: str,
     payload: SessionActionRequest,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """置顶 / 取消置顶 / 归档 / 取消归档 / 重命名 / 删除原生会话。"""
@@ -122,7 +122,7 @@ async def manage_cloud_session(
 async def toggle_native_reaction(
     agent_id: int,
     payload: ReactionRequest,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """切换原生消息表情反应（emoji ≤ 16 字符）。"""

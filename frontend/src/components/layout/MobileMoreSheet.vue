@@ -80,7 +80,7 @@ async function requestLogout() {
         </button>
       </header>
       <div class="flex-1 overflow-y-auto feishu-scroll p-3 space-y-3">
-        <div v-if="auth.isAdmin" class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           <button class="min-h-[52px] px-3 py-2.5 rounded-xl bg-[#FAFAFB] border border-[#EAEAEF] flex items-center gap-2.5 text-left pressable active:bg-[#F4F4F5]" @click="openPanel('control')">
             <SlidersHorizontal class="w-4 h-4 text-[#52525B] shrink-0" />
             <div class="min-w-0"><div class="text-[13px] font-medium text-[#111113] truncate">{{ $t('layout.0029') }}</div><div class="text-[10px] text-[#8A8A93] truncate">{{ $t('layout.0030') }}</div></div>
@@ -102,11 +102,11 @@ async function requestLogout() {
         <div class="rounded-xl border border-[#EAEAEF] bg-[#FAFAFB] divide-y divide-[#F1F1F2] overflow-hidden">
           <button class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="emit('close'); emit('selectNav', 'roles')">
             <Sparkles class="w-[18px] h-[18px] text-[#52525B]" />{{ $t('layout.0035') }}</button>
-          <button v-if="auth.isAdmin" class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="openPanel('quota')">
+          <button class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="openPanel('quota')">
             <Gauge class="w-[18px] h-[18px] text-[#52525B]" />{{ $t('agents.0112') }}</button>
-          <button v-if="auth.isAdmin" class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="openPanel('fleet')">
+          <button class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="openPanel('fleet')">
             <Users class="w-[18px] h-[18px] text-[#52525B]" />{{ $t('agents.0114') }}</button>
-          <button v-if="auth.isAdmin" class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="openPanel('invite')">
+          <button class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="openPanel('invite')">
             <Gift class="w-[18px] h-[18px] text-[#52525B]" />{{ $t('agents.0113') }}</button>
           <button class="w-full min-h-[46px] px-3.5 flex items-center gap-3 text-[14px] text-[#111113] active:bg-[#F4F4F5]" @click="cycleTheme">
             <Moon v-if="theme === 'dark'" class="w-[18px] h-[18px] text-[#52525B]" />
@@ -125,11 +125,11 @@ async function requestLogout() {
       </div>
     </section>
   </div>
-  <AgentQuotaCenter v-if="auth.isAdmin" :open="activePanel === 'quota'" @close="activePanel = ''" />
-  <AgentInviteCenter v-if="auth.isAdmin" :open="activePanel === 'invite'" @close="activePanel = ''" />
-  <FleetProfileModal v-if="auth.isAdmin" :open="activePanel === 'fleet'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
-  <FleetMemoryModal v-if="auth.isAdmin" :open="activePanel === 'memory'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
-  <FleetGalleryModal v-if="auth.isAdmin" :open="activePanel === 'gallery'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
-  <FleetEmailInboxModal v-if="auth.isAdmin" :open="activePanel === 'email'" @close="activePanel = ''" @toast="emit('toast', $event)" />
-  <FleetControlDrawer v-if="auth.isAdmin" :open="activePanel === 'control'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
+  <AgentQuotaCenter :open="activePanel === 'quota'" @close="activePanel = ''" />
+  <AgentInviteCenter :open="activePanel === 'invite'" @close="activePanel = ''" />
+  <FleetProfileModal :open="activePanel === 'fleet'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
+  <FleetMemoryModal :open="activePanel === 'memory'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
+  <FleetGalleryModal :open="activePanel === 'gallery'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
+  <FleetEmailInboxModal :open="activePanel === 'email'" @close="activePanel = ''" @toast="emit('toast', $event)" />
+  <FleetControlDrawer :open="activePanel === 'control'" :agents="agents" @close="activePanel = ''" @toast="emit('toast', $event)" />
 </template>

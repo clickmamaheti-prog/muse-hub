@@ -6,7 +6,7 @@ const inFlight = new Map<number, Promise<AvatarState | null>>()
 
 /** One native-profile read per agent is shared by the list and the chat feed. */
 export function loadAgentAvatar(agentId: number): Promise<AvatarState | null> {
-  try { if (!useAuthStore().isAdmin) return Promise.resolve(null) } catch { return Promise.resolve(null) }
+  
   const cached = cache.get(agentId)
   if (cached) return Promise.resolve(cached)
   const existing = inFlight.get(agentId)

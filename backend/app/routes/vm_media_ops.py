@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import bearer_scheme, require_admin
+from app.routes.deps import bearer_scheme, get_current_user
+from app.services.ownership import owned_agent
 from app.routes.media import _media_user
 from app.services import vm_media_ops_service
 
@@ -46,7 +47,7 @@ async def vm_file_thumbnail(
     db: Session = Depends(get_db),
 ) -> Response:
     """Stream one authenticated VM thumbnail for direct img tags."""
-    _media_user(token, credentials, db, ticket=ticket, admin_only=True)
+    owned_agent(db, _media_user(token, credentials, db, ticket=ticket), agent_id)
     data, media_type = await asyncio.to_thread(
         vm_media_ops_service.get_vm_thumbnail, db, agent_id, path
     )
@@ -58,11 +59,11 @@ async def fleet_gallery(
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=40, ge=1, le=100),
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Aggregate the artifact library of every direct Muse."""
     data = await asyncio.to_thread(
-        vm_media_ops_service.list_fleet_gallery, db, _admin, q, limit
+        vm_media_ops_service.list_fleet_gallery, db, user, q, limit
     )
     return {"data": data}
 
@@ -72,9 +73,10 @@ async def vm_clipboard_paste(
     agent_id: int,
     payload: ClipboardPasteIn,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Paste text into the live browser task clipboard."""
+    owned_agent(db, user, agent_id)
     data = await asyncio.to_thread(
         vm_media_ops_service.paste_clipboard,
         db,
@@ -91,9 +93,10 @@ async def vm_clipboard_copy(
     agent_id: int,
     payload: ClipboardCopyIn,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Read the live browser task clipboard."""
+    owned_agent(db, user, agent_id)
     data = await asyncio.to_thread(
         vm_media_ops_service.copy_clipboard,
         db,
@@ -107,10 +110,10 @@ async def vm_clipboard_copy(
 @router.get("/api/fleet/vm-previews")
 async def fleet_vm_previews(
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(get_current_user),
 ) -> dict:
     """Aggregate active browser-task metadata for the multi-agent preview wall."""
-    data = await asyncio.to_thread(vm_media_ops_service.list_fleet_vm_previews, db, _admin)
+    data = await asyncio.to_thread(vm_media_ops_service.list_fleet_vm_previews, db, user)
     return {"data": data}
 
 
@@ -125,7 +128,7 @@ async def vm_preview_image(
     db: Session = Depends(get_db),
 ) -> Response:
     """Stream one authenticated computer preview frame."""
-    _media_user(token, credentials, db, ticket=ticket, admin_only=True)
+    owned_agent(db, _media_user(token, credentials, db, ticket=ticket), agent_id)
     data, media_type = await asyncio.to_thread(
         vm_media_ops_service.get_vm_preview_image, db, agent_id, task_id, sha256
     )

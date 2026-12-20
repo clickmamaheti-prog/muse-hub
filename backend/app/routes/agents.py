@@ -55,19 +55,14 @@ router = APIRouter(
 
 
 def _member_agent_guard(user: User, payload) -> None:
-    """Member agents: no Muse direct credentials, no YOLO, own LLM key only."""
+    """Member hosted agents bring their own LLM key; Muse direct is own-account."""
     if user.role == "admin":
         return
     import ipaddress
     from urllib.parse import urlsplit
     transport = getattr(payload, "transport", None)
-    if transport == "muse_direct":
-        raise ForbiddenError("Transport Muse direct hanya untuk admin")
-    for field in ("muse_cookie", "muse_proxy_url", "muse_session_id"):
-        if getattr(payload, field, None):
-            raise ForbiddenError("Kredensial Muse direct hanya untuk admin")
-    if getattr(payload, "approval_policy", None) == "yolo":
-        raise ForbiddenError("Kebijakan persetujuan YOLO hanya untuk admin")
+    # Muse direct is allowed for every user on their own agents: the VNC
+    # cloud login captures that user's own Muse session, owner-isolated.
     base_url = getattr(payload, "llm_base_url", None)
     if transport == "hosted" and not (base_url and getattr(payload, "llm_api_key", None)):
         raise ForbiddenError("Agen hosted member wajib LLM Base URL dan API key sendiri")
@@ -112,25 +107,26 @@ def create_agent(payload: AgentCreate, db: Session = Depends(get_db), user: User
     return {"data": created}
 
 
-@router.post("/test-llm", response_model=Data[LlmTestOut], dependencies=[Depends(require_admin)])
+@router.post("/test-llm", response_model=Data[LlmTestOut])
 async def test_llm(payload: LlmTestRequest, db: Session = Depends(get_db)) -> dict:
     """Probe an OpenAI-compatible endpoint using a typed or stored key."""
     result = await llm_connectivity_service.test_llm_connection(db, payload)
     return {"data": result}
 
 
-@router.post("/sync-user-profile", response_model=Data[dict], dependencies=[Depends(require_admin)])
-def sync_user_profile(payload: UserProfileSyncRequest, db: Session = Depends(get_db)) -> dict:
+@router.post("/sync-user-profile", response_model=Data[dict])
+def sync_user_profile(payload: UserProfileSyncRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Broadcast USER.md or AGENTS.md to selected or all logged-in direct Muse agents."""
     return {"data": workspace_service.sync_user_profile(
         db, payload.content, target_file=payload.target_file,
-        backup_before_burn=payload.backup_before_burn, agent_ids=payload.agent_ids,
+        backup_before_burn=payload.backup_before_burn, agent_ids=payload.agent_ids, owner_id=user.id,
     )}
 
 
-@router.get("/{agent_id}/workspace-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
-def read_workspace_files(agent_id: int, db: Session = Depends(get_db)) -> dict:
+@router.get("/{agent_id}/workspace-files", response_model=Data[dict])
+def read_workspace_files(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Read the five whitelisted persona files for one agent."""
+    owned_agent(db, user, agent_id)
     agent = workspace_service.get_direct_agent(db, agent_id)
     try:
         files = workspace_service.read_workspace(agent)
@@ -141,10 +137,11 @@ def read_workspace_files(agent_id: int, db: Session = Depends(get_db)) -> dict:
     return {"data": {"agent_id": agent.id, "files": files}}
 
 
-@router.put("/{agent_id}/workspace-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.put("/{agent_id}/workspace-files", response_model=Data[dict])
 def write_workspace_files(agent_id: int, payload: WorkspaceFilesUpdate,
-                          db: Session = Depends(get_db)) -> dict:
+                          db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Write whitelisted persona files and refresh the system prompt."""
+    owned_agent(db, user, agent_id)
     agent = workspace_service.get_direct_agent(db, agent_id)
     try:
         files = workspace_service.write_workspace(db, agent, payload.files)
@@ -156,9 +153,10 @@ def write_workspace_files(agent_id: int, payload: WorkspaceFilesUpdate,
     return {"data": {"agent_id": agent.id, "files": files}}
 
 
-@router.post("/{agent_id}/burn-persona", response_model=Data[dict], dependencies=[Depends(require_admin)])
-def burn_persona(agent_id: int, payload: BurnPersonaRequest, db: Session = Depends(get_db)) -> dict:
+@router.post("/{agent_id}/burn-persona", response_model=Data[dict])
+def burn_persona(agent_id: int, payload: BurnPersonaRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Write SOUL.md, IDENTITY.md and AGENTS.md into the Muse VM and enable slim chat prompts."""
+    owned_agent(db, user, agent_id)
     agent = workspace_service.get_direct_agent(db, agent_id)
     try:
         result = workspace_service.burn_persona_files(
@@ -173,9 +171,10 @@ def burn_persona(agent_id: int, payload: BurnPersonaRequest, db: Session = Depen
     return {"data": result}
 
 
-@router.get("/{agent_id}/meta-sessions", response_model=Data[dict], dependencies=[Depends(require_admin)])
-def list_meta_sessions(agent_id: int, db: Session = Depends(get_db)) -> dict:
+@router.get("/{agent_id}/meta-sessions", response_model=Data[dict])
+def list_meta_sessions(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """List official Meta Muse chat sessions so users can attach an existing thread."""
+    owned_agent(db, user, agent_id)
     agent = workspace_service.get_direct_agent(db, agent_id)
     try:
         sessions = muse_direct_client.list_meta_sessions(agent)
@@ -184,16 +183,17 @@ def list_meta_sessions(agent_id: int, db: Session = Depends(get_db)) -> dict:
     return {"data": {"agent_id": agent.id, "sessions": sessions}}
 
 
-@router.get("/{agent_id}/muse-quota", response_model=Data[AgentMuseQuota], dependencies=[Depends(require_admin)])
-def get_muse_quota(agent_id: int, db: Session = Depends(get_db)) -> dict:
+@router.get("/{agent_id}/muse-quota", response_model=Data[AgentMuseQuota])
+def get_muse_quota(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return the account's plan, weekly usage and top-up token balance."""
+    owned_agent(db, user, agent_id)
     return {"data": AgentMuseQuota(**agent_service.get_muse_quota(db, agent_id))}
 
 
-@router.get("/muse-quotas", response_model=Data[list[AgentMuseQuotaRow]], dependencies=[Depends(require_admin)])
-def list_muse_quotas(db: Session = Depends(get_db)) -> dict:
+@router.get("/muse-quotas", response_model=Data[list[AgentMuseQuotaRow]])
+def list_muse_quotas(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return a fleet-wide allowance snapshot, including per-account failures."""
-    return {"data": [AgentMuseQuotaRow(**row) for row in agent_service.get_muse_quotas(db)]}
+    return {"data": [AgentMuseQuotaRow(**row) for row in agent_service.get_muse_quotas(db, owner_id=user.id)]}
 
 
 class FailoverTasksOut(BaseModel):
@@ -225,10 +225,10 @@ def _failover_target(db: Session, task: Task, exclude_agent_id: int) -> Agent | 
 
 @router.post("/{agent_id}/failover-tasks", response_model=Data[FailoverTasksOut])
 async def failover_tasks(
-    agent_id: int, db: Session = Depends(get_db), user: User = Depends(require_admin),
+    agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Reassign one member's unblocked pending tasks to recommended peers."""
-    agent = agent_service.get_agent(db, agent_id)
+    agent = owned_agent(db, user, agent_id)
     pending = list(db.scalars(
         select(Task).where(Task.assignee_agent_id == agent.id, Task.status == "pending")
         .order_by(Task.id.asc()).limit(200)
@@ -253,28 +253,31 @@ async def failover_tasks(
     )}
 
 
-@router.get("/muse-invites", response_model=Data[list[AgentMuseInviteRow]], dependencies=[Depends(require_admin)])
-def list_muse_invites(db: Session = Depends(get_db)) -> dict:
+@router.get("/muse-invites", response_model=Data[list[AgentMuseInviteRow]])
+def list_muse_invites(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return every direct Muse account's native invite code and usage."""
-    return {"data": [AgentMuseInviteRow(**row) for row in agent_service.get_muse_invites(db)]}
+    return {"data": [AgentMuseInviteRow(**row) for row in agent_service.get_muse_invites(db, owner_id=user.id)]}
 
 
-@router.get("/{agent_id}/muse-invite", response_model=Data[AgentMuseInvite], dependencies=[Depends(require_admin)])
-def get_muse_invite(agent_id: int, db: Session = Depends(get_db)) -> dict:
+@router.get("/{agent_id}/muse-invite", response_model=Data[AgentMuseInvite])
+def get_muse_invite(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return one account's native Muse invite code and share copy."""
+    owned_agent(db, user, agent_id)
     return {"data": AgentMuseInvite(**agent_service.get_muse_invite(db, agent_id))}
 
 
-@router.post("/{agent_id}/muse-invite/generate", response_model=Data[AgentMuseInvite], dependencies=[Depends(require_admin)])
-def generate_muse_invite(agent_id: int, db: Session = Depends(get_db)) -> dict:
+@router.post("/{agent_id}/muse-invite/generate", response_model=Data[AgentMuseInvite])
+def generate_muse_invite(agent_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Ask Muse to generate the native invite code for one account."""
+    owned_agent(db, user, agent_id)
     return {"data": AgentMuseInvite(**agent_service.get_muse_invite(db, agent_id, generate=True))}
 
 
-@router.get("/{agent_id}/vm-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.get("/{agent_id}/vm-files", response_model=Data[dict])
 def list_vm_files(agent_id: int, subdir: str = Query(default="your_files"),
-                  db: Session = Depends(get_db)) -> dict:
+                  db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """List files in one validated VM subdirectory."""
+    owned_agent(db, user, agent_id)
     return {"data": workspace_service.list_vm_files(db, agent_id, subdir)}
 
 
@@ -283,14 +286,15 @@ def list_vm_files(agent_id: int, subdir: str = Query(default="your_files"),
 MAX_VM_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
-@router.post("/{agent_id}/vm-files/upload", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.post("/{agent_id}/vm-files/upload", response_model=Data[dict])
 def upload_vm_file(
     agent_id: int,
     file: UploadFile = File(...),
     subdir: str = Form(default="your_files"),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Upload one artifact to a validated VM directory."""
+    owned_agent(db, user, agent_id)
     data = file.file.read(MAX_VM_UPLOAD_BYTES + 1)
     if not data:
         raise AppError("上传文件不能为空")
@@ -300,13 +304,14 @@ def upload_vm_file(
     return {"data": result}
 
 
-@router.delete("/{agent_id}/vm-files", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.delete("/{agent_id}/vm-files", response_model=Data[dict])
 def delete_vm_file(
     agent_id: int,
     path: str = Query(min_length=1, max_length=512),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Delete one ordinary VM artifact, never a persona or system file."""
+    owned_agent(db, user, agent_id)
     return {"data": workspace_service.delete_vm_file(db, agent_id, path)}
 
 
@@ -340,13 +345,14 @@ async def _collect_health(agents: list[SimpleNamespace], auto_refresh: bool) -> 
     return list(rows)
 
 
-@router.post("/health-check", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.post("/health-check", response_model=Data[dict])
 async def health_check(
     payload: AgentHealthCheckRequest | None = None,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Probe every logged-in direct Muse member's VM health."""
-    query = select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None))
+    from app.services.ownership import owner_condition
+    query = select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.is_not(None), owner_condition(db, Agent.owner_id, user.id))
     agents = list(db.scalars(query.order_by(Agent.id.asc()).limit(200)).all())
     snapshots = [SimpleNamespace(id=a.id, handle=a.handle, muse_cookie_enc=a.muse_cookie_enc,
                                  muse_proxy_url=a.muse_proxy_url, muse_session_id=a.muse_session_id)
@@ -372,24 +378,26 @@ def update_agent(agent_id: int, payload: AgentUpdate, db: Session = Depends(get_
     return {"data": AgentOut.model_validate(agent)}
 
 
-@router.put("/{agent_id}/muse-credentials", response_model=Data[AgentOut], dependencies=[Depends(require_admin)])
+@router.put("/{agent_id}/muse-credentials", response_model=Data[AgentOut])
 def update_muse_credentials(
     agent_id: int,
     payload: AgentMuseCredentials,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Hot-update and verify direct-Muse credentials, recovering auth_expired."""
+    owned_agent(db, user, agent_id)
     agent = agent_service.update_muse_credentials(db, agent_id, payload)
     return {"data": AgentOut.model_validate(agent)}
 
 
-@router.get("/{agent_id}/prompt-preview", response_model=Data[dict], dependencies=[Depends(require_admin)])
+@router.get("/{agent_id}/prompt-preview", response_model=Data[dict])
 def prompt_preview(
     agent_id: int,
     channel_id: int | None = Query(default=None, gt=0),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Return the exact prompt the direct runner would assemble right now."""
+    owned_agent(db, user, agent_id)
     preview = muse_direct_runner.preview_prompt(db, agent_id, channel_id)
     if preview is None:
         raise NotFoundError("智能体或频道不存在")

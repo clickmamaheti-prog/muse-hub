@@ -11,13 +11,13 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.schemas.common import Data
 from app.services import firewall_native_service as service
 
 logger = logging.getLogger("muse.firewall_native")
 
-router = APIRouter(prefix="/api", tags=["firewall-native"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["firewall-native"], dependencies=[Depends(require_owned_agent)])
 
 
 class NetworkRuleItem(BaseModel):
@@ -74,7 +74,7 @@ async def edit_and_decide(
     agent_id: int,
     approval_id: str,
     payload: ApprovalEditRequest,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """保存修改后的消息内容并按需放行外发。"""
@@ -97,7 +97,7 @@ async def get_overview(agent_id: int, db: Session = Depends(get_db)) -> dict:
 async def update_network_rules(
     agent_id: int,
     payload: NetworkRulesUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """整体替换该 Agent 的网络出口白名单。"""
@@ -108,7 +108,7 @@ async def update_network_rules(
 
 
 @router.post("/agents/{agent_id}/firewall/allow-hub", response_model=Data[dict])
-async def allow_hub(agent_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)) -> dict:
+async def allow_hub(agent_id: int, admin: User = Depends(require_owned_agent), db: Session = Depends(get_db)) -> dict:
     """一键把 Muse Hub 公网地址加入该 Agent 的出口白名单。"""
     data = await asyncio.to_thread(service.allow_hub, db, agent_id)
     rule = data.get("rule") or {}
@@ -121,7 +121,7 @@ async def update_protocol(
     agent_id: int,
     protocol_key: str,
     payload: ProtocolModeUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """切换某个直连协议的拒绝/询问/放行模式。"""
@@ -134,7 +134,7 @@ async def update_protocol(
 async def reset_connector(
     agent_id: int,
     connector: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """把单个连接器的权限策略重置为 Sentinel 默认值。"""

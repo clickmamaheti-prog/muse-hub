@@ -11,12 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import native_extras_service
 from app.services.muse_direct.native_extras import safe_attachment_filename
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api", tags=["native-extras"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["native-extras"], dependencies=[Depends(require_owned_agent)])
 
 _ASCII_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -73,7 +73,7 @@ async def email_settings(agent_id: int, db: Session = Depends(get_db)) -> dict:
 async def update_email_settings(
     agent_id: int,
     payload: EmailSettingsUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Save mailbox signature and background-sync preferences."""
@@ -89,7 +89,7 @@ async def update_email_settings(
 async def revoke_email_owner(
     agent_id: int,
     owner_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Revoke one additional mailbox owner."""
@@ -104,7 +104,7 @@ async def revoke_email_owner(
 async def delete_email_message(
     agent_id: int,
     message_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Delete one email message."""
@@ -148,7 +148,7 @@ async def device_voice(agent_id: int, db: Session = Depends(get_db)) -> dict:
 async def update_voice(
     agent_id: int,
     payload: VoiceUpdate,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Switch the active Muse voice."""
@@ -162,7 +162,7 @@ async def update_voice(
 @router.post("/agents/{agent_id}/browser/clear-cookies")
 async def clear_browser_cookies(
     agent_id: int,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Clear every cookie in the account's cloud browser."""
@@ -175,7 +175,7 @@ async def clear_browser_cookies(
 async def refresh_browser_environment(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Refresh the environment held by one browser task."""

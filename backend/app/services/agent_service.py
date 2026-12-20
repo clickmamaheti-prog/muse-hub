@@ -251,10 +251,11 @@ def get_muse_quota(db: Session, agent_id: int) -> dict:
     }
 
 
-def get_muse_quotas(db: Session) -> list[dict]:
+def get_muse_quotas(db: Session, owner_id: int | None = None) -> list[dict]:
     """Read every direct Muse account's allowance, keeping failures per account."""
     agents = db.scalars(
-        select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.isnot(None)).order_by(Agent.id)
+        select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.isnot(None),
+                            *([owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else [])).order_by(Agent.id)
     ).all()
     rows: list[dict] = []
     for agent in agents:
@@ -293,10 +294,11 @@ def get_muse_invite(db: Session, agent_id: int, generate: bool = False) -> dict:
     return {"agent_id": agent.id, **invite}
 
 
-def get_muse_invites(db: Session) -> list[dict]:
+def get_muse_invites(db: Session, owner_id: int | None = None) -> list[dict]:
     """Read every direct Muse account's native invite, keeping failures per account."""
     agents = db.scalars(
-        select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.isnot(None)).order_by(Agent.id)
+        select(Agent).where(Agent.transport == "muse_direct", Agent.muse_cookie_enc.isnot(None),
+                            *([owner_condition(db, Agent.owner_id, owner_id)] if owner_id is not None else [])).order_by(Agent.id)
     ).all()
     rows: list[dict] = []
     for agent in agents:

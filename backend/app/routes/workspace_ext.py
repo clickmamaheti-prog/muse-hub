@@ -7,11 +7,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.schemas.common import Data
 from app.services import workspace_ext_service
 
-router = APIRouter(prefix="/api", tags=["workspace-ext"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["workspace-ext"], dependencies=[Depends(require_owned_agent)])
 
 
 class VmTextWriteRequest(BaseModel):

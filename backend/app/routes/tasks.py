@@ -12,7 +12,7 @@ from app.core.db import get_db
 from app.core.exceptions import AppError, ConflictError, NotFoundError
 from app.models import Agent, AgentRun, ChannelMember, Message, Task, User
 from app.realtime.hub import manager
-from app.routes.deps import get_current_user, require_admin
+from app.routes.deps import get_current_user, require_owned_agent
 from app.services.ownership import owned_channel, owned_task
 from app.schemas.common import Data, Page
 from app.schemas.message import MessageOut
@@ -94,10 +94,10 @@ def scheduler_plan(channel_id: int = Query(gt=0), db: Session = Depends(get_db),
     return {"data": SchedulerPlanOut.model_validate(plan)}
 
 
-@router.get("/scheduler-overview", response_model=Data[SchedulerOverviewOut], dependencies=[Depends(require_admin)])
-def scheduler_overview(db: Session = Depends(get_db)) -> dict:
+@router.get("/scheduler-overview", response_model=Data[SchedulerOverviewOut])
+def scheduler_overview(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict:
     """Return the cross-channel next-move queue."""
-    overview = team_scheduler_service.build_scheduler_overview(db)
+    overview = team_scheduler_service.build_scheduler_overview(db, owner_id=user.id)
     return {"data": SchedulerOverviewOut.model_validate(overview)}
 
 
@@ -113,13 +113,15 @@ def _fetch_agent_native_tasks(snapshot) -> list[dict]:
     ]
 
 
-@router.get("/muse-native", dependencies=[Depends(require_admin)])
+@router.get("/muse-native")
 async def list_muse_native_tasks(
     channel_id: int | None = Query(default=None, gt=0),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ) -> dict:
     """Pull real native scheduled tasks/reminders from muse_direct agents in this channel."""
+    from app.services.ownership import owner_condition
     stmt = select(Agent).where(
+        owner_condition(db, Agent.owner_id, user.id),
         Agent.transport == "muse_direct",
         Agent.muse_cookie_enc.is_not(None),
         Agent.status != "auth_expired",
@@ -141,7 +143,7 @@ async def list_muse_native_tasks(
     return {"data": {"items": items}}
 
 
-@router.post("/muse-native/{agent_id}/{job_id}/{action}", dependencies=[Depends(require_admin)])
+@router.post("/muse-native/{agent_id}/{job_id}/{action}", dependencies=[Depends(require_owned_agent)])
 async def control_muse_native_task(
     agent_id: int,
     job_id: str,

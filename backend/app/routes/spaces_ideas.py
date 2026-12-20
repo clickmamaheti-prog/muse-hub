@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import spaces_ideas_service
 
 logger = logging.getLogger("muse.spaces_ideas")
 
-router = APIRouter(prefix="/api", tags=["spaces-ideas"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["spaces-ideas"], dependencies=[Depends(require_owned_agent)])
 
 SPACE_CSP = (
     "default-src 'none'; "
@@ -98,7 +98,7 @@ async def put_space_side_chat(
     slug: str,
     body: SideChatUpdate,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
 ) -> dict:
     """Save the side-chat payload of one Space."""
     payload = body.side_chat or {}
@@ -128,7 +128,7 @@ async def execute_idea_card(
     agent_id: int,
     card_id: str,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
 ) -> dict:
     """Execute one idea card through the native Muse action."""
     data = await spaces_ideas_service.execute_idea_card(db, agent_id, card_id)
@@ -148,7 +148,7 @@ async def update_goal(
     goal_id: str,
     body: GoalUpdate,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
 ) -> dict:
     """Update one native goal through whitelisted fields only."""
     payload = body.model_dump(exclude_unset=True)
@@ -170,7 +170,7 @@ async def decide_goal_suggestion(
     suggestion_id: str,
     body: SuggestionDecision,
     db: Session = Depends(get_db),
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
 ) -> dict:
     """Accept, dismiss or reject one official goal suggestion."""
     data = await spaces_ideas_service.decide_goal_suggestion(

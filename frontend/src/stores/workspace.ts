@@ -113,7 +113,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
 
   async function loadMuseNativeTasks(channelId?: number) {
-    if (!useAuthStore().isAdmin) { museNativeTasks.value = []; return }
+    
     const cid = channelId ?? activeChannelId.value ?? undefined
     museNativeLoading.value = true
     try {

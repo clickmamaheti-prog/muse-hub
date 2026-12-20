@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.exceptions import AppError
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import fleet_memory_service
 
 router = APIRouter(tags=["fleet-memory"])
@@ -40,11 +40,11 @@ async def search_fleet_memory(
     agent_ids: str | None = Query(default=None),
     limit: int = Query(default=8, ge=1, le=30),
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(require_owned_agent),
 ):
     """Search semantic memory across every logged-in direct Muse agent."""
     ids = _parse_ids(agent_ids)
-    data = await asyncio.to_thread(fleet_memory_service.search_fleet_memory, db, q, ids, limit)
+    data = await asyncio.to_thread(fleet_memory_service.search_fleet_memory, db, q, ids, limit, user.id)
     return {"data": data}
 
 
@@ -52,7 +52,7 @@ async def search_fleet_memory(
 async def reindex_agent_memory(
     agent_id: int,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(require_owned_agent),
 ):
     """Rebuild one agent's semantic memory index."""
     data = await asyncio.to_thread(
@@ -65,7 +65,7 @@ async def reindex_agent_memory(
 async def consolidate_agent_memory(
     agent_id: int,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(require_owned_agent),
 ):
     """Consolidate one agent's memory into compact long-term notes."""
     data = await asyncio.to_thread(
@@ -80,7 +80,7 @@ async def list_workspace_history(
     filename: str = Query(alias="file", min_length=1, max_length=40),
     limit: int = Query(default=20, ge=1, le=50),
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(require_owned_agent),
 ):
     """List Git commits touching one persona workspace file."""
     data = await asyncio.to_thread(
@@ -95,7 +95,7 @@ async def preview_workspace_revision(
     commit: str,
     filename: str = Query(alias="file", min_length=1, max_length=40),
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(require_owned_agent),
 ):
     """Return the full historical text of one persona revision."""
     data = await asyncio.to_thread(
@@ -110,7 +110,7 @@ async def restore_workspace_revision(
     commit: str,
     payload: RestoreIn,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    user: User = Depends(require_owned_agent),
 ):
     """Back up the live file and roll it back to the chosen revision."""
     data = await asyncio.to_thread(

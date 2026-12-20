@@ -292,12 +292,12 @@ async def _cancel_remote_run(item: dict) -> None:
         logger.warning("cancel_chat failed for agent %s: %s", item["agent_id"], error)
 
 
-@router.post("/{channel_id}/secret-dispatch", response_model=Data[MessageOut], status_code=201, dependencies=[Depends(require_admin)])
+@router.post("/{channel_id}/secret-dispatch", response_model=Data[MessageOut], status_code=201)
 async def secret_dispatch(
-    channel_id: int, payload: SecretDispatchCreate, db: Session = Depends(get_db)
+    channel_id: int, payload: SecretDispatchCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> dict:
     """Send a one-shot secret without persisting its plaintext."""
-    channel = channel_service.get_channel(db, channel_id)
+    channel = owned_channel(db, user, channel_id)
     message, delivery = secret_service.create_dispatch(db, channel, payload)
     if message is None:
         raise NotFoundError("目标智能体不存在")

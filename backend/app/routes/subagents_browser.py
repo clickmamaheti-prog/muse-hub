@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import subagents_browser_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api", tags=["subagents-browser"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["subagents-browser"], dependencies=[Depends(require_owned_agent)])
 
 STREAM_HEADERS = {
     "Cache-Control": "no-cache",
@@ -102,7 +102,7 @@ async def agent_browser_task(agent_id: int, task_id: str, db: Session = Depends(
 async def agent_browser_task_lease(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """只读查询该浏览器任务的租约信息（browser_task.lease_info）。"""
@@ -115,7 +115,7 @@ async def agent_browser_task_lease(
 async def agent_browser_task_takeover(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """人工接管该浏览器任务（browser_task.takeover）。"""
@@ -128,7 +128,7 @@ async def agent_browser_task_takeover(
 async def agent_browser_task_release(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """释放该浏览器任务的接管租约（browser_task.release）。"""
@@ -142,7 +142,7 @@ async def agent_browser_task_clipboard(
     agent_id: int,
     task_id: str,
     payload: ClipboardRequest,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """复制/粘贴浏览器任务剪贴板（显式管理动作，带 action 与长度校验）。"""
@@ -164,7 +164,7 @@ async def agent_browser_task_viewer(
     agent_id: int,
     task_id: str,
     payload: dict[str, Any] | None = Body(default=None),
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """更新该浏览器任务的查看器参数（browser_task.viewer，body 原样透传）。"""
@@ -178,7 +178,7 @@ async def agent_browser_task_stop(
     agent_id: int,
     task_id: str,
     body: ConfirmOnlyRequest | None = None,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """停止该浏览器任务（browser_task.stop，需 confirm=true）。"""
@@ -194,7 +194,7 @@ async def agent_browser_task_end_and_release(
     agent_id: int,
     task_id: str,
     body: ConfirmOnlyRequest | None = None,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """结束该浏览器任务并释放租约（browser_task.end_and_release，需 confirm=true）。"""
@@ -209,7 +209,7 @@ async def agent_browser_task_end_and_release(
 async def agent_browser_task_clipboard_readiness(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """查询该浏览器任务的剪贴板就绪状态（browser_task.clipboard.readiness）。"""
@@ -222,7 +222,7 @@ async def agent_browser_task_clipboard_readiness(
 async def agent_browser_task_heartbeat(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """为该浏览器任务续约心跳（browser_task.heartbeat）。"""
@@ -235,7 +235,7 @@ async def agent_browser_task_heartbeat(
 async def agent_browser_task_present(
     agent_id: int,
     task_id: str,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """将该浏览器任务呈现在查看器中（browser_task.present）。"""
@@ -249,7 +249,7 @@ async def agent_browser_task_close(
     agent_id: int,
     task_id: str,
     body: ConfirmOnlyRequest | None = None,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """关闭该浏览器任务（browser_task.close，需 confirm=true）。"""
@@ -265,7 +265,7 @@ async def agent_browser_task_refresh_environment(
     agent_id: int,
     task_id: str,
     body: ConfirmOnlyRequest | None = None,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """刷新该浏览器任务的环境（browser_task.refresh_environment，需 confirm=true）。"""

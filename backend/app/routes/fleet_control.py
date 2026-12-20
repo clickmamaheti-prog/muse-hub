@@ -8,11 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.exceptions import AppError
-from app.routes.deps import require_admin
+from app.models import User
+from app.routes.deps import require_owned_agent
 from app.schemas.common import Data
 from app.services import fleet_control_service
 
-router = APIRouter(prefix="/api", tags=["fleet-control"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["fleet-control"], dependencies=[Depends(require_owned_agent)])
 
 
 class ModelUpdate(BaseModel):
@@ -111,9 +112,9 @@ async def export_space(agent_id: int, slug: str, db: Session = Depends(get_db)) 
 
 
 @router.get("/fleet/emails")
-async def fleet_emails(db: Session = Depends(get_db)) -> dict:
+async def fleet_emails(db: Session = Depends(get_db), user: User = Depends(require_owned_agent)) -> dict:
     """Aggregate mailboxes across every logged-in direct agent."""
-    data = await asyncio.to_thread(fleet_control_service.get_fleet_emails, db)
+    data = await asyncio.to_thread(fleet_control_service.get_fleet_emails, db, user.id)
     return {"data": data}
 
 

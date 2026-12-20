@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import require_owned_agent
 from app.services import voice_avatar_diag_service
 from app.services.muse_direct.native_extras import safe_attachment_filename
 from app.services.muse_direct.voice_avatar_diag import (
@@ -21,7 +21,7 @@ from app.services.muse_direct.voice_avatar_diag import (
 )
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api", tags=["voice-avatar-diag"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api", tags=["voice-avatar-diag"], dependencies=[Depends(require_owned_agent)])
 
 _ASCII_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -154,7 +154,7 @@ async def avatar_video(
 async def chat_theme(
     agent_id: int,
     payload: ThemeSelection,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> dict:
     """Switch the account chat theme to one official option."""
@@ -166,7 +166,7 @@ async def chat_theme(
 @router.post("/agents/{agent_id}/diagnostics/dyi-export")
 async def dyi_export(
     agent_id: int,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> Response:
     """Export the locked dynamic identity package as a download."""
@@ -178,7 +178,7 @@ async def dyi_export(
 @router.post("/agents/{agent_id}/diagnostics/bug-report")
 async def bug_report(
     agent_id: int,
-    admin: User = Depends(require_admin),
+    admin: User = Depends(require_owned_agent),
     db: Session = Depends(get_db),
 ) -> Response:
     """Create and download one VM diagnostic log bundle."""
