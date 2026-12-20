@@ -21,6 +21,7 @@ const emit = defineEmits<{
   (e: 'toggleChat'): void
   (e: 'reconnect'): void
   (e: 'closeBrowser'): void
+  (e: 'fullscreen'): void
 }>()
 
 const menuOpen = ref(false)
@@ -37,15 +38,17 @@ function act(action: () => void) {
 }
 
 function openFullscreen() {
-  if (props.session?.vnc_url) window.open(props.session.vnc_url, '_blank', 'noopener')
+  // Layar penuh tetap di dalam aplikasi supaya tombol Kembali selalu ada.
+  // Membuka tab baru menjebak user APK WebView di halaman noVNC tanpa jalan balik.
+  if (props.session?.vnc_url) emit('fullscreen')
 }
 </script>
 
 <template>
   <header class="h-12 px-2 sm:px-4 border-b border-[#EAEAEF] bg-white flex items-center justify-between gap-2 shrink-0">
     <div class="flex items-center gap-1.5 min-w-0">
-      <button type="button" :title="$t('vm.0227')" class="w-10 h-10 -ml-1 rounded-lg hover:bg-[#F4F4F5] text-[#52525B] inline-flex items-center justify-center shrink-0" @click="emit('close')" :aria-label="$t('vm.0227')">
-        <ArrowLeft class="w-4 h-4" />
+      <button type="button" title="Kembali ke workspace" class="h-10 px-3 -ml-1 rounded-full bg-gradient-to-r from-violet-600 to-pink-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 shadow-[0_0_16px_rgba(217,70,239,0.45)]" @click="emit('close')" aria-label="Kembali ke workspace">
+        <ArrowLeft class="w-4 h-4" />Kembali
       </button>
       <div class="w-7 h-7 rounded-lg bg-[#141416] text-[#D4D4D8] hidden sm:flex items-center justify-center shrink-0">
         <Monitor class="w-3.5 h-3.5" />

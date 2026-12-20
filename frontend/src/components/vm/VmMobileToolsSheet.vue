@@ -4,7 +4,7 @@ import type { AgentOut, VmScreenStatusOut } from '@/types/muse'
 
 defineProps<{ open: boolean; agent: AgentOut; session: VmScreenStatusOut | null; loading: boolean; sendingClip: boolean }>()
 const clipText = defineModel<string>('clipText', { default: '' })
-const emit = defineEmits<{ close: []; sendClipboard: []; selectWindow: [taskId: string]; reconnect: []; releaseClose: [] }>()
+const emit = defineEmits<{ close: []; sendClipboard: []; selectWindow: [taskId: string]; reconnect: []; releaseClose: []; fullscreen: [] }>()
 </script>
 
 <template>
@@ -60,8 +60,8 @@ const emit = defineEmits<{ close: []; sendClipboard: []; selectWindow: [taskId: 
           <div class="rounded-xl border border-[#EBEDF0] divide-y divide-[#F0F1F2] overflow-hidden">
             <button class="w-full h-11 px-3 flex items-center gap-2 text-[12px] text-[#1F2329] active:bg-[#F5F6F7]" @click="emit('reconnect')">
               <RefreshCw class="w-4 h-4 text-[#646A73]" :class="{ 'animate-spin': loading }" />{{ $t('vm.0121') }}</button>
-            <a v-if="session?.vnc_url" :href="session.vnc_url" target="_blank" rel="noopener" class="w-full h-11 px-3 flex items-center gap-2 text-[12px] text-[#3370FF] active:bg-[#F5F6F7]">
-              <ExternalLink class="w-4 h-4" />{{ $t('vm.0153') }}</a>
+            <button v-if="session?.vnc_url" type="button" class="w-full h-11 px-3 flex items-center gap-2 text-[12px] text-[#3370FF] active:bg-[#F5F6F7]" @click="emit('fullscreen'); emit('close')">
+              <ExternalLink class="w-4 h-4" />Layar penuh</button>
             <button class="w-full h-11 px-3 flex items-center gap-2 text-[12px] text-[#F54A45] active:bg-[#FEECEB]" @click="emit('releaseClose')">
               <Power class="w-4 h-4" />{{ $t('vm.0154') }}</button>
           </div>

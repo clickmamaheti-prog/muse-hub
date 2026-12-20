@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { KeyRound, Monitor, RefreshCw, WifiOff } from 'lucide-vue-next'
+import { ArrowLeft, KeyRound, Monitor, RefreshCw, WifiOff } from 'lucide-vue-next'
 import VmHeaderBar from '@/components/vm/VmHeaderBar.vue'
 import VmMobileToolbar from '@/components/vm/VmMobileToolbar.vue'
 import VmSideChatPane from '@/components/vm/VmSideChatPane.vue'
@@ -25,6 +25,7 @@ const emit = defineEmits<{
 const showChatDesktop = ref(true)
 const mobilePane = ref<'screen' | 'chat'>('screen')
 const previewUrl = ref<string | null>(null)
+const vncFullscreen = ref(false)
 const modalRef = ref<HTMLElement | null>(null)
 
 const {
@@ -62,11 +63,19 @@ useOverlayLayer({
   dismiss: () => emit('close'),
 })
 
+// Back Android dan back browser keluar dari layar penuh VNC dulu, bukan keluar aplikasi.
+useOverlayLayer({
+  isOpen: () => vncFullscreen.value,
+  root: () => modalRef.value,
+  dismiss: () => { vncFullscreen.value = false },
+})
+
 watch(
   () => props.agent?.id,
   () => {
     mobilePane.value = 'screen'
     previewUrl.value = null
+    vncFullscreen.value = false
   },
 )
 
@@ -102,6 +111,7 @@ defineExpose({ wakeVm, connectVm })
         @toggle-chat="showChatDesktop = !showChatDesktop"
         @reconnect="connectVm(session?.task_id || undefined)"
         @close-browser="onRelease(true)"
+        @fullscreen="vncFullscreen = true"
       />
       <div class="lg:hidden h-11 shrink-0 flex items-center p-0.5 bg-[#F4F4F5] border-b border-[#EAEAEF]">
         <button type="button" :aria-pressed="mobilePane === 'screen'" class="flex-1 h-10 rounded-md text-[12px] transition" :class="mobilePane === 'screen' ? 'bg-white text-[#18181B] font-semibold shadow-sm' : 'text-[#52525B]'" @click="mobilePane = 'screen'">{{ $t('vm.0158') }}</button>
@@ -125,7 +135,16 @@ defineExpose({ wakeVm, connectVm })
               {{ t.owner_kind === 'main_agent' ? 'AI' : $t('vm.0149') }} · {{ t.page_title || t.domain || $t('vm.0150', { 0: idx + 1 }) }}
             </button>
           </div>
-          <div class="flex-1 bg-[#111113] relative overflow-hidden flex items-center justify-center">
+          <div :class="vncFullscreen ? 'fixed inset-0 z-[80] bg-[#0b0518]' : 'flex-1 relative'" class="bg-[#111113] overflow-hidden flex items-center justify-center">
+            <button
+              v-if="vncFullscreen"
+              type="button"
+              aria-label="Kembali dari layar penuh VNC"
+              class="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[90] inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-pink-500 px-4 text-sm font-semibold text-white shadow-[0_0_20px_rgba(217,70,239,0.55)]"
+              @click="vncFullscreen = false"
+            >
+              <ArrowLeft class="h-4 w-4" />Kembali
+            </button>
             <div v-if="recycled" class="max-w-md bg-white rounded-xl p-5 text-center space-y-3 shadow-lg">
               <div class="w-11 h-11 mx-auto rounded-full bg-[#F4F4F6] text-[#18181B] flex items-center justify-center">
                 <Monitor class="w-5 h-5" />

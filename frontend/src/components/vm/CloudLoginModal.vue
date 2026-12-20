@@ -4,7 +4,7 @@ import { ref, watch } from 'vue'
 import { useVisibilityPoll } from '@/composables/useVisibilityPoll'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useOverlayLayer } from '@/components/layout/overlayLayer'
-import { X, ExternalLink, RefreshCw, CheckCircle2, Globe, Keyboard, RotateCcw, Trash2 } from 'lucide-vue-next'
+import { ArrowLeft, ExternalLink, RefreshCw, CheckCircle2, Globe, Keyboard, RotateCcw, Trash2 } from 'lucide-vue-next'
 import { cloudLoginApi } from '@/api/cloud-login'
 import { ApiError } from '@/api/client'
 import type { AgentOut, CloudLoginStatusOut } from '@/types/muse'
@@ -20,6 +20,8 @@ const emit = defineEmits<{
 }>()
 const dialogRoot = ref<HTMLElement | null>(null)
 useOverlayLayer({ isOpen: () => Boolean(props.agent), root: () => dialogRoot.value, dismiss: () => { void handleClose() } })
+// Back Android dan back browser keluar dari layar penuh VNC dulu.
+useOverlayLayer({ isOpen: () => vncFullscreen.value, root: () => dialogRoot.value, dismiss: () => { vncFullscreen.value = false } })
 
 const loading = ref(false)
 const refreshing = ref(false)
@@ -28,6 +30,7 @@ const quickInput = ref('')
 const errorMsg = ref('')
 const session = ref<CloudLoginStatusOut | null>(null)
 const pollActive = ref(false)
+const vncFullscreen = ref(false)
 useVisibilityPoll(pollStatus, () => (props.mode === 'browse' ? 5000 : 2000), () => Boolean(props.agent) && pollActive.value)
 
 async function sendQuickText(pressEnter = false) {
@@ -113,6 +116,7 @@ watch(
   () => [props.agent?.id, props.mode] as const,
   ([id]) => {
     clearPoll()
+    vncFullscreen.value = false
     session.value = null
     errorMsg.value = ''
     if (id) startBrowser()
@@ -161,19 +165,20 @@ watch(
             @click="handleSilentRefresh"
           >
             <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': refreshing }" />{{ $t('vm.0035') }}</button>
-          <a
-            v-if="session?.vnc_url"
-            :href="session.vnc_url"
-            target="_blank"
-            rel="noopener"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#EAEAEF] text-[#18181B] hover:bg-[#F4F4F6]"
-          >
-            <ExternalLink class="w-3.5 h-3.5" />{{ $t('vm.0036') }}</a>
           <button
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#F4F4F5] hover:bg-[#EAEAEF] text-[#52525B]"
+            v-if="session?.vnc_url"
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#EAEAEF] text-[#18181B] hover:bg-[#F4F4F6]"
+            @click="vncFullscreen = true"
+          >
+            <ExternalLink class="w-3.5 h-3.5" />Layar penuh</button>
+          <button
+            type="button"
+            aria-label="Kembali ke workspace"
+            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-pink-500 px-3.5 text-xs font-semibold text-white shadow-[0_0_16px_rgba(217,70,239,0.45)]"
             @click="handleClose"
           >
-            <X class="w-3.5 h-3.5" />{{ $t('vm.0037') }}</button>
+            <ArrowLeft class="w-4 h-4" />Kembali</button>
         </div>
       </div>
 
@@ -205,7 +210,16 @@ watch(
         >{{ $t('vm.0041') }}</button>
       </div>
 
-      <div class="flex-1 bg-[#141416] relative overflow-hidden flex items-center justify-center">
+      <div :class="vncFullscreen ? 'fixed inset-0 z-[80] bg-[#0b0518]' : 'flex-1 relative'" class="bg-[#141416] overflow-hidden flex items-center justify-center">
+        <button
+          v-if="vncFullscreen"
+          type="button"
+          aria-label="Kembali dari layar penuh VNC"
+          class="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[90] inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-pink-500 px-4 text-sm font-semibold text-white shadow-[0_0_20px_rgba(217,70,239,0.55)]"
+          @click="vncFullscreen = false"
+        >
+          <ArrowLeft class="h-4 w-4" />Kembali
+        </button>
         <div v-if="session?.status === 'captured'" class="text-center text-white space-y-2 p-6">
           <CheckCircle2 class="w-12 h-12 text-[#166534] mx-auto" />
           <p class="text-base font-semibold">{{ $t('vm.0042') }}</p>
