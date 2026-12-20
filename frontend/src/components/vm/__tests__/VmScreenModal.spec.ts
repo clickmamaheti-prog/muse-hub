@@ -70,3 +70,37 @@ describe('VmScreenModal 切换 Agent 期间的唤醒', () => {
     expect(wrapper.emitted('relogin')).toHaveLength(1)
   })
 })
+
+
+describe('VNC tombol Kembali', () => {
+  it('Kembali selalu terlihat, layar penuh di dalam aplikasi, back keluar layar penuh', async () => {
+    start.mockResolvedValue({
+      active: true, vnc_url: 'https://example.test/novnc/', task_id: 't1',
+      control_owner: 'agent', tasks: [],
+    })
+    const wrapper = mount(VmScreenModal, {
+      props: { agent: agent(1), directAgents: [agent(1)], ownerName: 'owner' },
+      global: { stubs: { VmMobileToolbar: true, VmSideChatPane: true } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const back = wrapper.findAll('button').find((b) => b.text().trim() === 'Kembali')
+    expect(back).toBeTruthy()
+    expect(wrapper.find('a[target="_blank"]').exists()).toBe(false)
+
+    await wrapper.find('button[aria-haspopup="menu"]').trigger('click')
+    const full = wrapper.findAll('button').find((b) => b.text().includes('Layar penuh') || b.text().includes('全屏'))
+    expect(full).toBeTruthy()
+    await full!.trigger('click')
+    await flushPromises()
+    const exitFull = wrapper.find('button[aria-label="Kembali dari layar penuh VNC"]')
+    expect(exitFull.exists()).toBe(true)
+    await exitFull.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('button[aria-label="Kembali dari layar penuh VNC"]').exists()).toBe(false)
+
+    await back!.trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+})

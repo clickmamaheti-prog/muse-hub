@@ -34,7 +34,7 @@ export default {
   "vm.0033": "Buka ulang peramban",
   "vm.0034": "Hapus cache & masuk lagi",
   "vm.0035": "Perpanjang diam",
-  "vm.0036": "Layar penuh tab baru",
+  "vm.0036": "Layar penuh",
   "vm.0037": "Tutup",
   "vm.0038": "Klik kolom input di layar dulu, lalu ketik/tempel di sini:",
   "vm.0039": "Mengisi...",
